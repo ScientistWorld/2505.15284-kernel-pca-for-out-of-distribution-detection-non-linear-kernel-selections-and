@@ -5,9 +5,13 @@ from pathlib import Path
 import numpy as np
 
 
-def fpr95(in_scores: np.ndarray, ood_scores: np.ndarray) -> float:
-    threshold = np.quantile(in_scores, 0.05)
+def fpr_at_tpr(in_scores: np.ndarray, ood_scores: np.ndarray, tpr: float) -> float:
+    threshold = np.quantile(in_scores, 1.0 - tpr / 100.0)
     return float((ood_scores > threshold).mean() * 100.0)
+
+
+def fpr95(in_scores: np.ndarray, ood_scores: np.ndarray) -> float:
+    return fpr_at_tpr(in_scores, ood_scores, 95.0)
 
 
 def auroc(in_scores: np.ndarray, ood_scores: np.ndarray) -> float:
@@ -23,18 +27,46 @@ def auroc(in_scores: np.ndarray, ood_scores: np.ndarray) -> float:
     return float(auc * 100.0)
 
 
+def aupr_in(in_scores: np.ndarray, ood_scores: np.ndarray) -> float:
+    scores = np.concatenate([in_scores, ood_scores])
+    labels = np.concatenate([np.ones_like(in_scores, dtype=np.int64), np.zeros_like(ood_scores, dtype=np.int64)])
+    order = np.argsort(-scores, kind="mergesort")
+    ranked_labels = labels[order]
+    positives_seen = np.cumsum(ranked_labels)
+    ranks = np.arange(1, len(ranked_labels) + 1)
+    precision_at_rank = positives_seen / ranks
+    return float((precision_at_rank * ranked_labels).sum() / max(ranked_labels.sum(), 1) * 100.0)
+
+
+def detection_error(in_scores: np.ndarray, ood_scores: np.ndarray) -> float:
+    in_sorted = np.sort(np.asarray(in_scores, dtype=np.float64))
+    ood_sorted = np.sort(np.asarray(ood_scores, dtype=np.float64))
+    thresholds = np.unique(np.concatenate([np.array([-np.inf, np.inf]), in_sorted, ood_sorted]))
+    fnr = np.searchsorted(in_sorted, thresholds, side="right") / max(len(in_sorted), 1)
+    ood_accepted = len(ood_sorted) - np.searchsorted(ood_sorted, thresholds, side="right")
+    fpr = ood_accepted / max(len(ood_sorted), 1)
+    return float(np.min(0.5 * (fnr + fpr)) * 100.0)
+
+
 def add_result(results, experiment, name, in_scores, ood_scores, storage_mib, in_accuracy=None):
     metrics = {
         "avg_fpr95": fpr95(in_scores, ood_scores),
+        "avg_fpr90": fpr_at_tpr(in_scores, ood_scores, 90.0),
         "avg_auroc": auroc(in_scores, ood_scores),
+        "avg_aupr_in": aupr_in(in_scores, ood_scores),
+        "detection_error": detection_error(in_scores, ood_scores),
         "_storage_mib": float(np.asarray(storage_mib)),
     }
     results.setdefault("experiments", {}).setdefault(experiment, {"results": {}})["results"][name] = metrics
 
 
-def add_storage_ratios(results, experiment):
+def add_storage_ratios(results, experiment, require_knn: bool):
     experiment_results = results["experiments"][experiment]["results"]
     if "knn" not in experiment_results:
+        if require_knn:
+            raise ValueError(
+                f"Experiment '{experiment}' is missing knn scores, so storage_ratio_vs_knn cannot be computed."
+            )
         for metrics in experiment_results.values():
             metrics.pop("_storage_mib", None)
         return
@@ -54,40 +86,44 @@ def experiment_name(run_dir: Path) -> str:
     return "cifar10_cifar100_standard_ood_detection"
 
 
-def evaluate_run_dir(results: dict, run_dir: Path, include_nystrom: bool):
+def methods_from_archive(archive_path: Path) -> dict[str, dict[str, np.ndarray]]:
+    archive = np.load(archive_path)
+    keys = set(archive.files)
+    methods = {}
+    for key in archive.files:
+        if not key.endswith("_in"):
+            continue
+        name = key[: -len("_in")]
+        ood_key = f"{name}_ood"
+        storage_key = f"{name}_storage_mib"
+        if ood_key not in keys or storage_key not in keys:
+            continue
+        methods[name] = {
+            "in": archive[key],
+            "ood": archive[ood_key],
+            "storage_mib": archive[storage_key],
+        }
+    return methods
+
+
+def evaluate_run_dir(results: dict, run_dir: Path, require_knn: bool):
     experiment = experiment_name(run_dir)
     results.setdefault("experiments", {}).setdefault(experiment, {"results": {}})
 
-    method_path = run_dir / "kpca_scores.npz"
-    if method_path.exists():
-        method = np.load(method_path)
-        in_acc = float(method["in_accuracy"]) if "in_accuracy" in method else None
-        add_result(
-            results,
-            experiment,
-            "kpca_rff",
-            method["kpca_rff_in"],
-            method["kpca_rff_ood"],
-            method["kpca_rff_storage_mib"],
-            in_acc,
-        )
-        if include_nystrom:
+    for archive_path in sorted(run_dir.glob("*_scores.npz")):
+        for name, arrays in methods_from_archive(archive_path).items():
             add_result(
                 results,
                 experiment,
-                "kpca_nys",
-                method["kpca_nys_in"],
-                method["kpca_nys_ood"],
-                method["kpca_nys_storage_mib"],
-                in_acc,
+                name,
+                arrays["in"],
+                arrays["ood"],
+                arrays["storage_mib"],
             )
 
-    baseline_path = run_dir / "baseline_scores.npz"
-    if baseline_path.exists():
-        base = np.load(baseline_path)
-        add_result(results, experiment, "knn", base["knn_in"], base["knn_ood"], base["knn_storage_mib"])
-
-    add_storage_ratios(results, experiment)
+    if not results["experiments"][experiment]["results"]:
+        raise FileNotFoundError(f"No score arrays found in {run_dir}; expected *_scores.npz artifacts.")
+    add_storage_ratios(results, experiment, require_knn=require_knn)
 
 
 def main():
@@ -95,14 +131,14 @@ def main():
     parser.add_argument("--run-dir", nargs="+", default=["outputs/cifar10_svhn_resnet18"])
     parser.add_argument("--scores-out", default="scoring/scores.json")
     parser.add_argument(
-        "--include-nystrom",
+        "--allow-missing-knn",
         action="store_true",
-        help="Also score the Nyström KPCA artifact when present.",
+        help="Allow method-only artifacts that cannot report storage_ratio_vs_knn yet.",
     )
     args = parser.parse_args()
     results = {"experiments": {}}
     for run_dir in args.run_dir:
-        evaluate_run_dir(results, Path(run_dir), args.include_nystrom)
+        evaluate_run_dir(results, Path(run_dir), require_knn=not args.allow_missing_knn)
     Path(args.scores_out).parent.mkdir(parents=True, exist_ok=True)
     with Path(args.scores_out).open("w") as handle:
         json.dump(results, handle, indent=2, sort_keys=True)

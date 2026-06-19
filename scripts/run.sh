@@ -13,8 +13,11 @@ set -euo pipefail
 
 cd /home/user
 
+bash scripts/evaluate.sh outputs/cifar10_svhn_resnet18 outputs/cifar10_textures_resnet18
 bash scripts/evaluate_train.sh outputs/cifar10_svhn_resnet18 outputs/cifar10_textures_resnet18
 bash scripts/evaluate_test.sh outputs/cifar10_svhn_resnet18 outputs/cifar10_textures_resnet18
+python validate.py --compare
 
+cat scoring/scores.json
 cat scoring/scores_train.json
 cat scoring/scores_test.json

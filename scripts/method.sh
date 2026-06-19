@@ -30,4 +30,4 @@ infer_output_dir() {
 
 EVAL_DIR="${RUN_DIR:-$(infer_output_dir "$@")}"
 python -m method.run_cifar_kpca "$@"
-bash scripts/evaluate.sh "$EVAL_DIR"
+ALLOW_MISSING_KNN=1 bash scripts/evaluate.sh "$EVAL_DIR"

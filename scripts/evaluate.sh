@@ -28,4 +28,9 @@ mkdir -p scoring
 if [ "$#" -eq 0 ]; then
   set -- outputs/cifar10_svhn_resnet18
 fi
-python eval/evaluate_ood.py --run-dir "$@" --scores-out scoring/scores.json
+
+args=(--run-dir "$@" --scores-out scoring/scores.json)
+if [ "${ALLOW_MISSING_KNN:-0}" = "1" ]; then
+  args+=(--allow-missing-knn)
+fi
+python eval/evaluate_ood.py "${args[@]}"

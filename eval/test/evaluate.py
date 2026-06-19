@@ -189,8 +189,8 @@ def evaluate_run_dir(results: dict, run_dir: Path, required_methods: dict[str, s
         for name, arrays in methods_from_archive(archive_path).items():
             if allowed is not None and name not in allowed:
                 continue
-            in_scores = sliced(arrays["in"], f"{run_dir}:{name}:in")
-            ood_scores = sliced(arrays["ood"], f"{run_dir}:{name}:ood")
+            in_scores = sliced(arrays["in"], f"{run_dir}:in")
+            ood_scores = sliced(arrays["ood"], f"{run_dir}:ood")
             add_result(results, experiment, name, in_scores, ood_scores, arrays["storage_mib"])
     add_storage_ratios(results, experiment)
 
