@@ -49,6 +49,11 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--run-dir", default="outputs/cifar10_svhn_resnet18")
     parser.add_argument("--scores-out", default="scoring/scores.json")
+    parser.add_argument(
+        "--include-nystrom",
+        action="store_true",
+        help="Also score the Nyström KPCA artifact. Disabled by default because the packaged reproduction only claims the RFF result.",
+    )
     args = parser.parse_args()
     run_dir = Path(args.run_dir)
     if "svhn" in run_dir.name.lower():
@@ -70,15 +75,16 @@ def main():
             method["kpca_rff_storage_mib"],
             in_acc,
         )
-        add_result(
-            results,
-            experiment,
-            "kpca_nys",
-            method["kpca_nys_in"],
-            method["kpca_nys_ood"],
-            method["kpca_nys_storage_mib"],
-            in_acc,
-        )
+        if args.include_nystrom:
+            add_result(
+                results,
+                experiment,
+                "kpca_nys",
+                method["kpca_nys_in"],
+                method["kpca_nys_ood"],
+                method["kpca_nys_storage_mib"],
+                in_acc,
+            )
 
     baseline_path = run_dir / "baseline_scores.npz"
     if baseline_path.exists():

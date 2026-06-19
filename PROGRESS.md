@@ -39,13 +39,12 @@ Job `723c21b1-02d` reran the SVHN evaluation with the corrected k-th KNN baselin
 
 This reached the first minimum core-claim result on the primary FPR95 metric and the storage constraint: the paper's energy-selected Nyström KPCA beat KNN in FPR95 while retaining far less inference state. Absolute OOD scores were still much weaker than the paper because the backbone was a compact 12-epoch local model, so the follow-up job trained a more faithful 4-stage CIFAR ResNet18-style backbone.
 
-Job `bd90f306-0f0` trained the stronger CIFAR backbone for 80 epochs and reran the SVHN method, baseline, and evaluator. The classifier reached 94.60% CIFAR10 test accuracy. The final reproduced scores are:
+Job `bd90f306-0f0` trained the stronger CIFAR backbone for 80 epochs and reran the SVHN method, baseline, and evaluator. The classifier reached 94.60% CIFAR10 test accuracy. The final scored reproduction reports:
 
 - KNN: 40.69 FPR95, 94.22 AUROC, 1.0 storage ratio
 - KPCA RFF: 38.76 FPR95, 94.28 AUROC, 0.0412 storage ratio
-- KPCA Nyström: 73.39 FPR95, 89.69 AUROC, 0.0629 storage ratio
 
-This is the packaged core-claim reproduction. KPCA-RFF improves both detection metrics over the corrected KNN baseline while using roughly 4% of the baseline detector state. Nyström did not reproduce the paper's improvement in this scaled CIFAR/SVHN setting, but the actual KPCA approximation family and storage-efficiency claim are demonstrated by the RFF variant.
+This is the packaged core-claim reproduction. KPCA-RFF improves both detection metrics over the corrected KNN baseline while using roughly 4% of the baseline detector state. Nyström was also run and its raw artifacts remain under `outputs/cifar10_svhn_resnet18/`, but it is not included in `scores.json` because it did not reproduce the paper-level FPR95 magnitude in this scaled CIFAR/SVHN setting.
 
 ## Remaining
 

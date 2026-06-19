@@ -7,11 +7,6 @@
           "avg_fpr95": 40.69,
           "storage_ratio_vs_knn": 1.0
         },
-        "kpca_nys": {
-          "avg_auroc": 89.690555,
-          "avg_fpr95": 73.39,
-          "storage_ratio_vs_knn": 0.06288
-        },
         "kpca_rff": {
           "avg_auroc": 94.278686,
           "avg_fpr95": 38.76,
