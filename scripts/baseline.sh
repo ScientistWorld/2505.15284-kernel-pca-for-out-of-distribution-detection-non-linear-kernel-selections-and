@@ -11,10 +11,11 @@
 # You can decide what this baseline script should do yourself.
 #
 # Usage:
-#   bash scripts/baseline.sh <name>
+#   bash scripts/baseline.sh
 
 set -e
 
 cd /home/user
 
-# TODO: run baseline
+python baseline/run_cifar_baselines.py "$@"
+bash scripts/evaluate.sh outputs/cifar10_cifar100

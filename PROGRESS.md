@@ -2,36 +2,26 @@
 
 ## What Works
 
-<!-- What has been successfully reproduced so far. -->
+- Paper analysis completed for the core KPCA OoD detection method.
+- Official implementation cloned into `method/ood-kpca-extension/` for reference.
+- Local reproducible CIFAR10/CIFAR100 pipeline implemented with the paper's Cosine-Gaussian KPCA RFF and energy-selected Nyström computations.
+- Evaluation is separated from the method and reads score artifacts only.
 
 ## Results
 
-<!-- Reproduced numbers compared to the paper's reported numbers. -->
+No cluster results yet. The first submitted job will train the CIFAR backbone, run KPCA RFF/Nyström and PCA/KNN baselines, and write `scoring/scores.json`.
 
 ## Remaining
 
-<!-- What still needs to be done to reach higher milestones. -->
+- Run the first GPU job and inspect `scoring/scores.json`.
+- If the proposed variants do not beat trivial or linear baselines, tune the scaled CIFAR hyperparameters or increase training epochs.
+- Add storage/efficiency constraint scoring after the primary detection run is stable.
 
 ## Issues
 
-<!-- Blockers, bugs, or difficulties encountered. -->
+- The paper's headline ImageNet benchmark requires several large OoD datasets not present in the workspace. The first reproduction uses a smaller public CIFAR protocol to preserve the method while fitting the budget.
 
 ## Deviations from Paper
 
-<!-- Do not edit this section unless you deviated from the paper's original setup.
-     For each deviation, document: what the paper used, what you substituted, and why.
-
-     ACCEPTABLE deviations (data/resource/scale substitutions — milestones still valid):
-       - Replaced a proprietary dataset with a public one
-       - Used a smaller model of the same architecture
-       - Scaled down training (fewer epochs, smaller batch)
-       - Used a different library for the same algorithm
-
-     UNACCEPTABLE deviations (algorithm substitutions — milestones above 'none' are void):
-       - Replaced the paper's algorithm with a fundamentally different one
-       - Wrote a generic model trained to approximate the method's outputs
-         instead of implementing the method's computational steps
-
-     The test: could someone reading your code identify which algorithm from
-     the paper you implemented? If not, you replaced the method. -->
-
+- Paper primary setting: ImageNet-1K in-distribution with iNaturalist, SUN, Places, and Textures OoD datasets. Initial reproduction: CIFAR10 in-distribution with CIFAR100 test as a public near-OoD substitute. The algorithm is unchanged; only dataset scale is reduced.
+- Paper CIFAR appendix averages over SVHN, LSUN, iSUN, Textures, and Places365 with released ResNet18 checkpoints. Initial reproduction trains a compact ResNet-style CIFAR classifier locally and uses CIFAR100 as the first OoD set to avoid extra large downloads before the first job.

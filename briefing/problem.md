@@ -1,17 +1,13 @@
 # Problem Definition
 
-What problem does this paper address? Write this so that someone with no knowledge of the paper can understand what needs to be solved and how success is measured.
-
-Do NOT describe the paper's method or solution here — only the problem itself. Think about if a future scientist agent try to solve this problem from scratch without knowing what approach the paper took. If you leak the solution, you compromise the benchmark.
-
 ## Research Question
 
-<!-- What problem or challenge does this paper tackle? What gap in existing work does it address? -->
+Given a classifier trained only on in-distribution images, decide at test time whether an input image belongs to the training distribution or comes from a different visual distribution. The detector should use the trained model's responses without requiring labeled out-of-distribution examples during fitting.
 
 ## Why It Matters
 
-<!-- Why is this problem important? What would a good solution enable? Make it short -->
+Reliable out-of-distribution detection helps prevent classifiers from making overconfident predictions on unfamiliar data, which is important for deployment in safety-sensitive or shifting environments.
 
 ## Success Criteria
 
-<!-- What would a successful solution look like? What properties should it have? This is about the goal, not the paper's specific approach. Make it short -->
+A successful detector assigns higher in-distribution confidence scores to held-out in-distribution images than to out-of-distribution images, while remaining practical to run after the classifier is trained. The main metrics are low false positive rate at 95% true positive rate and high AUROC.

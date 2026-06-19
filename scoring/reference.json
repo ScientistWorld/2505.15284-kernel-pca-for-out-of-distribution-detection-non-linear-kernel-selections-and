@@ -1,7 +1,7 @@
 {
   "experiments": {
-    "imagenet_resnet50_standard_ood_detection": {
-      "description": "ImageNet-1K out-of-distribution detection with a standard PyTorch ResNet50 backbone, averaged over iNaturalist, SUN, Places, and Textures OoD datasets. Detection metrics are from Table 1; storage is a resource constraint from Table 4.",
+    "cifar10_cifar100_standard_ood_detection": {
+      "description": "CIFAR10 out-of-distribution detection with a standard cross-entropy ResNet18-style backbone, following the paper's CIFAR10 appendix setting. The paper reports averages over SVHN, LSUN, iSUN, Textures, and Places365 in Table 7; this reproduction initially uses CIFAR100 as an accessible near-OoD substitute while keeping the same metrics.",
       "weight": 1.0,
       "primary_metric": "avg_fpr95",
       "metrics": {
@@ -12,30 +12,23 @@
         "avg_auroc": {
           "higher_is_better": true,
           "coefficient": 0.6
-        },
-        "storage_mib": {
-          "higher_is_better": false,
-          "coefficient": -0.2
         }
       },
       "results": {
         "knn": {
           "type": "baseline",
-          "avg_fpr95": 53.97,
-          "avg_auroc": 85.01,
-          "storage_mib": 20480.0
+          "avg_fpr95": 30.77,
+          "avg_auroc": 94.15
         },
         "kpca_rff": {
           "type": "proposed",
-          "avg_fpr95": 48.60,
-          "avg_auroc": 87.53,
-          "storage_mib": 93.0
+          "avg_fpr95": 27.34,
+          "avg_auroc": 94.95
         },
         "kpca_nys": {
           "type": "proposed",
-          "avg_fpr95": 38.15,
-          "avg_auroc": 91.02,
-          "storage_mib": 83.0
+          "avg_fpr95": 25.73,
+          "avg_auroc": 95.25
         }
       }
     }
