@@ -52,9 +52,16 @@ This is the packaged core-claim reproduction. KPCA-RFF improves both detection m
 
 Continuation job prepared on 2026-06-19 reuses the stronger CIFAR checkpoint and evaluates Textures/DTD as an additional public OOD setting from the paper's CIFAR appendix. This job is expected to decide whether the milestone can move from `core_claim` to `core_claim_plus`.
 
+Job `25139195-88f` completed the Textures/DTD run in the packaged container:
+
+- KNN: 46.52 FPR95, 92.50 AUROC, 1.0 storage ratio
+- KPCA RFF: 53.92 FPR95, 89.95 AUROC, 0.0412 storage ratio
+
+This is a valid additional scored experiment, but it is a negative result for the RFF variant: KNN remains better on both detection metrics. The milestone therefore remains `core_claim`. A zero-GPU follow-up job scores the already-generated Nyström artifacts before final wrap-up, because the method run produced them but the default evaluator intentionally omits them unless requested.
+
 ## Remaining
 
-- Higher milestones would require adding more OOD datasets from the paper's CIFAR appendix or scaling to the ImageNet protocol.
+- Higher milestones would require an additional OOD dataset where one of the implemented KPCA variants beats KNN without OOD-specific tuning, or scaling to the ImageNet protocol.
 - Nyström hyperparameters could be explored further, but the final score avoids OOD-specific tuning beyond the paper-style gamma/variance settings used in the submitted run.
 - Local login-node Python lacks NumPy, so `scripts/evaluate.sh` should be run inside the packaged container or compute job environment; the current scores were produced by prior container jobs and validated structurally with `validate.py --compare`.
 
