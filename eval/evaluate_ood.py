@@ -5,6 +5,9 @@ from pathlib import Path
 import numpy as np
 
 
+REFERENCE_PATH = Path("scoring/reference.json")
+
+
 def fpr_at_tpr(in_scores: np.ndarray, ood_scores: np.ndarray, tpr: float) -> float:
     threshold = np.quantile(in_scores, 1.0 - tpr / 100.0)
     return float((ood_scores > threshold).mean() * 100.0)
@@ -106,12 +109,33 @@ def methods_from_archive(archive_path: Path) -> dict[str, dict[str, np.ndarray]]
     return methods
 
 
-def evaluate_run_dir(results: dict, run_dir: Path, require_knn: bool):
+def load_reference_methods(path: Path) -> dict[str, set[str]] | None:
+    if not path.exists():
+        return None
+    with path.open() as handle:
+        reference = json.load(handle)
+    allowed = {}
+    for experiment, payload in reference.get("experiments", {}).items():
+        methods = payload.get("results", {})
+        if isinstance(methods, dict):
+            allowed[experiment] = set(methods)
+    return allowed
+
+
+def evaluate_run_dir(
+    results: dict,
+    run_dir: Path,
+    require_knn: bool,
+    allowed_methods: dict[str, set[str]] | None,
+):
     experiment = experiment_name(run_dir)
     results.setdefault("experiments", {}).setdefault(experiment, {"results": {}})
+    allowed = allowed_methods.get(experiment) if allowed_methods else None
 
     for archive_path in sorted(run_dir.glob("*_scores.npz")):
         for name, arrays in methods_from_archive(archive_path).items():
+            if allowed is not None and name not in allowed:
+                continue
             add_result(
                 results,
                 experiment,
@@ -130,15 +154,29 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--run-dir", nargs="+", default=["outputs/cifar10_svhn_resnet18"])
     parser.add_argument("--scores-out", default="scoring/scores.json")
+    parser.add_argument("--reference", default=str(REFERENCE_PATH))
+    parser.add_argument(
+        "--include-unreferenced-methods",
+        action="store_true",
+        help="Write every discovered artifact method, even if reference.json does not declare it.",
+    )
     parser.add_argument(
         "--allow-missing-knn",
         action="store_true",
         help="Allow method-only artifacts that cannot report storage_ratio_vs_knn yet.",
     )
     args = parser.parse_args()
+    allowed_methods = None
+    if not args.include_unreferenced_methods:
+        allowed_methods = load_reference_methods(Path(args.reference))
     results = {"experiments": {}}
     for run_dir in args.run_dir:
-        evaluate_run_dir(results, Path(run_dir), require_knn=not args.allow_missing_knn)
+        evaluate_run_dir(
+            results,
+            Path(run_dir),
+            require_knn=not args.allow_missing_knn,
+            allowed_methods=allowed_methods,
+        )
     Path(args.scores_out).parent.mkdir(parents=True, exist_ok=True)
     with Path(args.scores_out).open("w") as handle:
         json.dump(results, handle, indent=2, sort_keys=True)
