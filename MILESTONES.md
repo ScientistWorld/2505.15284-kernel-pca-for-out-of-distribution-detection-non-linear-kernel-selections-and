@@ -25,4 +25,4 @@
 - Reproduced scores support the central claim on the primary metric and storage constraint: KPCA-RFF improves FPR95 over KNN while retaining far less detector state.
 
 ## Stop Justification
-- Completed at milestone `core_claim`. Further progress would require either additional OOD datasets with non-test-tuned settings or scaling to the paper's larger ImageNet protocol.
+- Completed at milestone `core_claim`.
