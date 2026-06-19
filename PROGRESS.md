@@ -8,6 +8,7 @@
 - Evaluation is separated from the method and reads score artifacts only, including a storage-ratio constraint against KNN.
 - Continuation audit verified that the method code implements the paper's actual feature-space KPCA procedure rather than a surrogate model.
 - Second continuation audit restored the reset milestone to `core_claim`: the implementation, evaluator, scoring files, scripts, and container setup remain consistent with the recorded job artifacts.
+- Final audit on 2026-06-19 verified `python validate.py --compare` passes and that workspace-local download paths resolve for CIFAR10, CIFAR100, and SVHN.
 
 ## Results
 
@@ -51,6 +52,7 @@ This is the packaged core-claim reproduction. KPCA-RFF improves both detection m
 
 - Higher milestones would require adding more OOD datasets from the paper's CIFAR appendix or scaling to the ImageNet protocol.
 - Nyström hyperparameters could be explored further, but the final score avoids OOD-specific tuning beyond the paper-style gamma/variance settings used in the submitted run.
+- Local login-node Python lacks NumPy, so `scripts/evaluate.sh` should be run inside the packaged container or compute job environment; the final scores were produced by prior container jobs and validated structurally with `validate.py --compare`.
 
 ## Issues
 
