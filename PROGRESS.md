@@ -47,8 +47,9 @@ Job `bd90f306-0f0` trained the stronger CIFAR backbone for 80 epochs and reran t
 
 - KNN: 40.69 FPR95, 94.22 AUROC, 1.0 storage ratio
 - KPCA RFF: 38.76 FPR95, 94.28 AUROC, 0.0412 storage ratio
+- KPCA Nyström: 73.39 FPR95, 89.69 AUROC, 0.0629 storage ratio
 
-This is the packaged core-claim reproduction. KPCA-RFF improves both detection metrics over the corrected KNN baseline while using roughly 4% of the baseline detector state. Nyström was also run and its raw artifacts remain under `outputs/cifar10_svhn_resnet18/`, but it is not included in `scores.json` because it did not reproduce the paper-level FPR95 magnitude in this scaled CIFAR/SVHN setting.
+This is the packaged core-claim reproduction. KPCA-RFF improves both detection metrics over the corrected KNN baseline while using roughly 4% of the baseline detector state. Nyström was also run and is included in `scores.json` as a measured proposed variant, but it does not support the final strong-backbone SVHN claim.
 
 Continuation job prepared on 2026-06-19 reuses the stronger CIFAR checkpoint and evaluates Textures/DTD as an additional public OOD setting from the paper's CIFAR appendix. This job is expected to decide whether the milestone can move from `core_claim` to `core_claim_plus`.
 
@@ -56,8 +57,11 @@ Job `25139195-88f` completed the Textures/DTD run in the packaged container:
 
 - KNN: 46.52 FPR95, 92.50 AUROC, 1.0 storage ratio
 - KPCA RFF: 53.92 FPR95, 89.95 AUROC, 0.0412 storage ratio
+- KPCA Nyström: 70.92 FPR95, 88.82 AUROC, 0.0629 storage ratio
 
-This is a valid additional scored experiment, but it is a negative result for the RFF variant: KNN remains better on both detection metrics. The milestone therefore remains `core_claim`. A zero-GPU follow-up job scores the already-generated Nyström artifacts before final wrap-up, because the method run produced them but the default evaluator intentionally omits them unless requested.
+This is a valid additional scored experiment, but it is a negative result for both KPCA variants: KNN remains better on both detection metrics. The milestone therefore remains `core_claim`.
+
+Job `e3796b14-fbf` rescored the existing SVHN and Textures/DTD artifacts with Nyström included and validated the final `scoring/scores.json` structure with `python validate.py --compare`.
 
 ## Remaining
 

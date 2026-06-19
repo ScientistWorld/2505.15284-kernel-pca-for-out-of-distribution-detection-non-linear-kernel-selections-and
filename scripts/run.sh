@@ -13,8 +13,5 @@ set -e
 
 cd /home/user
 
-python eval/evaluate_ood.py \
-  --run-dir outputs/cifar10_svhn_resnet18 outputs/cifar10_textures_resnet18 \
-  --include-nystrom \
-  --scores-out scoring/scores.json
+bash scripts/evaluate.sh outputs/cifar10_svhn_resnet18 outputs/cifar10_textures_resnet18
 cat scoring/scores.json

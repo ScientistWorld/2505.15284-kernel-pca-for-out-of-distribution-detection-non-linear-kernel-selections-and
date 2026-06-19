@@ -15,7 +15,7 @@
 # This file is read by the system for automated comparison.
 #
 # Example usage:
-#   bash scripts/evaluate.sh outputs/cifar10_svhn_resnet18
+#   bash scripts/evaluate.sh outputs/cifar10_svhn_resnet18 outputs/cifar10_textures_resnet18
 #
 # Called from run.sh after training, or independently.
 
@@ -28,4 +28,4 @@ mkdir -p scoring
 if [ "$#" -eq 0 ]; then
   set -- outputs/cifar10_svhn_resnet18
 fi
-python eval/evaluate_ood.py --run-dir "$@" --scores-out scoring/scores.json
+python eval/evaluate_ood.py --run-dir "$@" --include-nystrom --scores-out scoring/scores.json

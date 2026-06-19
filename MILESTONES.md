@@ -4,6 +4,11 @@
 
 ## Progress Log
 
+### [2026-06-19 20:25] - core_claim
+- Job `e3796b14-fbf` rescored the existing SVHN and Textures/DTD artifacts with Nyström included.
+- Nyström underperformed KNN on both final scored settings, so the additional Textures result remains a negative extension.
+- Final packaged reproduction stays at `core_claim`: KPCA-RFF beats KNN on SVHN while using much less detector state.
+
 ### [2026-06-19 20:23] - core_claim
 - Job `25139195-88f` completed the Textures/DTD extension without errors.
 - The RFF KPCA variant did not beat KNN on Textures/DTD, so this does not justify `core_claim_plus`.
@@ -20,4 +25,4 @@
 - Reproduced scores support the central claim on the primary metric and storage constraint: KPCA-RFF improves FPR95 over KNN while retaining far less detector state.
 
 ## Stop Justification
-- Not stopped. Current submission scores already-computed Nyström artifacts to check whether any implemented paper variant supports the additional Textures/DTD setting.
+- Completed at milestone `core_claim`. Further progress would require either additional OOD datasets with non-test-tuned settings or scaling to the paper's larger ImageNet protocol.

@@ -97,7 +97,7 @@ def main():
     parser.add_argument(
         "--include-nystrom",
         action="store_true",
-        help="Also score the Nyström KPCA artifact. Disabled by default because the packaged reproduction only claims the RFF result.",
+        help="Also score the Nyström KPCA artifact when present.",
     )
     args = parser.parse_args()
     results = {"experiments": {}}
