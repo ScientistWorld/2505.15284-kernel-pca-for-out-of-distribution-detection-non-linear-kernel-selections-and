@@ -2,6 +2,7 @@ import pickle
 from pathlib import Path
 
 import numpy as np
+from scipy.io import loadmat
 import torch
 from torch.utils.data import Dataset
 
@@ -38,6 +39,15 @@ def load_cifar100(root: str | Path, train: bool = False):
     data = batch["data"].reshape(-1, 3, 32, 32).astype(np.float32) / 255.0
     labels = np.asarray(batch["fine_labels"], dtype=np.int64)
     return data, labels
+
+
+def load_svhn(root: str | Path):
+    root = Path(root)
+    mat = loadmat(root / "test_32x32.mat")
+    images = mat["X"].transpose(3, 2, 0, 1).astype(np.float32) / 255.0
+    labels = mat["y"].reshape(-1).astype(np.int64)
+    labels[labels == 10] = 0
+    return images, labels
 
 
 class CifarArrayDataset(Dataset):

@@ -6,7 +6,7 @@ import numpy as np
 import torch
 from torch.utils.data import DataLoader
 
-from data.cifar import CifarArrayDataset, load_cifar10, load_cifar100
+from data.cifar import CifarArrayDataset, load_cifar10, load_cifar100, load_svhn
 from method.cifar_resnet import CifarResNet
 from method.kpca_detector import fit_nystrom_kpca, fit_rff_kpca
 
@@ -18,7 +18,7 @@ def set_seed(seed: int):
 
 
 def train_model(args, device):
-    ckpt_path = Path(args.output_dir) / "cifar_resnet.pt"
+    ckpt_path = Path(args.checkpoint_path) if args.checkpoint_path else Path(args.output_dir) / "cifar_resnet.pt"
     model = CifarResNet(width=args.width, feature_dim=args.feature_dim).to(device)
     if ckpt_path.exists() and not args.force_train:
         model.load_state_dict(torch.load(ckpt_path, map_location=device)["model"])
@@ -72,7 +72,10 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--cifar10-dir", default="data/downloads/cifar-10-batches-py")
     parser.add_argument("--cifar100-dir", default="data/downloads/cifar-100-python")
+    parser.add_argument("--svhn-dir", default="data/downloads/svhn")
+    parser.add_argument("--ood-dataset", choices=["cifar100", "svhn"], default="cifar100")
     parser.add_argument("--output-dir", default="outputs/cifar10_cifar100")
+    parser.add_argument("--checkpoint-path", default=None)
     parser.add_argument("--epochs", type=int, default=20)
     parser.add_argument("--train-samples", type=int, default=50000)
     parser.add_argument("--fit-samples", type=int, default=20000)
@@ -102,7 +105,10 @@ def main():
     model = train_model(args, device)
     train_images, train_labels = load_cifar10(args.cifar10_dir, train=True)
     test_images, test_labels = load_cifar10(args.cifar10_dir, train=False)
-    ood_images, ood_labels = load_cifar100(args.cifar100_dir, train=False)
+    if args.ood_dataset == "cifar100":
+        ood_images, ood_labels = load_cifar100(args.cifar100_dir, train=False)
+    else:
+        ood_images, ood_labels = load_svhn(args.svhn_dir)
 
     fit_features, fit_logits, _ = extract(
         model, train_images, train_labels, args, device, max_samples=args.fit_samples, seed=args.seed + 1

@@ -13,5 +13,9 @@
 - First GPU test trained the CIFAR backbone for 12 epochs and executed the paper's KPCA RFF and energy-selected Nyström detectors.
 - The job wrote `outputs/cifar10_cifar100/kpca_scores.npz`; the remaining failure was in the baseline script import path, not in the paper method.
 
+### [2026-06-19 17:55] - method_runs
+- CPU follow-up job scored KNN/PCA baselines and regenerated CIFAR100 metrics from artifacts.
+- CIFAR100 remained a method-runs result rather than core-claim evidence because KNN slightly outperformed KPCA on the primary detection metrics.
+
 ## Stop Justification
 - Not stopped.

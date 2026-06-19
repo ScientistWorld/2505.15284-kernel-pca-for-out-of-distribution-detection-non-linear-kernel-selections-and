@@ -47,11 +47,14 @@ def add_storage_ratios(results, experiment):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--run-dir", default="outputs/cifar10_cifar100")
+    parser.add_argument("--run-dir", default="outputs/cifar10_svhn")
     parser.add_argument("--scores-out", default="scoring/scores.json")
     args = parser.parse_args()
     run_dir = Path(args.run_dir)
-    experiment = "cifar10_cifar100_standard_ood_detection"
+    if "svhn" in run_dir.name.lower():
+        experiment = "cifar10_svhn_standard_ood_detection"
+    else:
+        experiment = "cifar10_cifar100_standard_ood_detection"
     results = {"experiments": {experiment: {"results": {}}}}
 
     method_path = run_dir / "kpca_scores.npz"
@@ -80,7 +83,6 @@ def main():
     baseline_path = run_dir / "baseline_scores.npz"
     if baseline_path.exists():
         base = np.load(baseline_path)
-        add_result(results, experiment, "pca", base["pca_in"], base["pca_ood"], base["pca_storage_mib"])
         add_result(results, experiment, "knn", base["knn_in"], base["knn_ood"], base["knn_storage_mib"])
 
     add_storage_ratios(results, experiment)

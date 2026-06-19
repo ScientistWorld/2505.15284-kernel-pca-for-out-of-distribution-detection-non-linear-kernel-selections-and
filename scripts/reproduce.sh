@@ -18,6 +18,12 @@ set -e
 
 cd /home/user
 
-bash scripts/method.sh
-bash scripts/baseline.sh
-bash scripts/evaluate.sh outputs/cifar10_cifar100
+RUN_DIR=outputs/cifar10_svhn bash scripts/method.sh \
+  --ood-dataset svhn \
+  --output-dir outputs/cifar10_svhn
+
+RUN_DIR=outputs/cifar10_svhn bash scripts/baseline.sh \
+  --features outputs/cifar10_svhn/feature_cache.npz \
+  --output outputs/cifar10_svhn/baseline_scores.npz
+
+bash scripts/evaluate.sh outputs/cifar10_svhn

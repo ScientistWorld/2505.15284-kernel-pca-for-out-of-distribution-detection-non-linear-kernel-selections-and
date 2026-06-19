@@ -18,4 +18,4 @@ set -e
 cd /home/user
 
 python -m baseline.run_cifar_baselines "$@"
-bash scripts/evaluate.sh outputs/cifar10_cifar100
+bash scripts/evaluate.sh "${RUN_DIR:-outputs/cifar10_cifar100}"

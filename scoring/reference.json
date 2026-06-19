@@ -1,7 +1,7 @@
 {
   "experiments": {
-    "cifar10_cifar100_standard_ood_detection": {
-      "description": "CIFAR10 out-of-distribution detection with a standard cross-entropy ResNet18-style backbone, following the paper's CIFAR10 appendix setting. The paper reports averages over SVHN, LSUN, iSUN, Textures, and Places365 in Table 7; this reproduction initially uses CIFAR100 as an accessible near-OoD substitute while keeping the same metrics.",
+    "cifar10_svhn_standard_ood_detection": {
+      "description": "CIFAR10 out-of-distribution detection with a standard cross-entropy ResNet18-style backbone, following the paper's CIFAR10 appendix setting. The paper reports averages over SVHN, LSUN, iSUN, Textures, and Places365 in Table 7; this reproduction uses SVHN as the minimum public OOD setting from that evaluation suite.",
       "weight": 1.0,
       "primary_metric": "avg_fpr95",
       "metrics": {

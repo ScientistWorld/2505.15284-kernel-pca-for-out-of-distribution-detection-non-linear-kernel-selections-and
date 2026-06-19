@@ -15,21 +15,27 @@ Job `992e240a-245` trained the CIFAR backbone for 12 epochs and executed the pap
 - KPCA RFF: 80.84 FPR95, 75.38 AUROC
 - KPCA Nyström: 73.83 FPR95, 79.11 AUROC
 
-The job failed before scoring baselines because `baseline/run_cifar_baselines.py` was invoked as a file and could not import the repo-level `method` package. That import-path bug is fixed; the next job scores PCA/KNN baselines and rewrites `scoring/scores.json`.
+Job `118dbe87-9a0` scored the CIFAR100 baseline artifacts:
+
+- KNN: 73.15 FPR95, 80.88 AUROC, 1.0 storage ratio
+- KPCA Nyström: 73.83 FPR95, 79.11 AUROC, 0.1266 storage ratio
+- KPCA RFF: 80.84 FPR95, 75.38 AUROC, 0.053 storage ratio
+
+This verifies that the full method/baseline/evaluator pipeline runs, but it does not support the core claim because KNN slightly outperformed KPCA on the CIFAR100 substitute. The next job switches the minimum core experiment to SVHN, which is one of the paper's CIFAR10 OOD datasets.
 
 ## Remaining
 
-- Run the baseline/evaluation follow-up job and inspect `scoring/scores.json`.
-- If the proposed variants do not beat PCA/KNN, tune the scaled CIFAR hyperparameters or increase training epochs.
+- Run the SVHN method/baseline/evaluation job and inspect `scoring/scores.json`.
+- If the proposed variants do not beat KNN on SVHN, tune the kernel approximation hyperparameters or increase backbone training.
 - Inspect the storage-ratio constraint alongside FPR95/AUROC.
 
 ## Issues
 
-- The paper's headline ImageNet benchmark requires several large OoD datasets not present in the workspace. The first reproduction uses a smaller public CIFAR protocol to preserve the method while fitting the budget.
+- The paper's headline ImageNet benchmark requires several large OoD datasets not present in the workspace. The reproduction uses the smaller public CIFAR protocol to preserve the method while fitting the budget.
 - Fixed during continuation audit: the initial evaluator ignored stored detector-state sizes, so the scoring target lacked the paper's memory-efficiency constraint. `storage_ratio_vs_knn` is now computed from artifacts.
 - Fixed after job `992e240a-245`: baseline script now runs as a module and uses a chunked deterministic KNN implementation.
 
 ## Deviations from Paper
 
-- Paper primary setting: ImageNet-1K in-distribution with iNaturalist, SUN, Places, and Textures OoD datasets. Initial reproduction: CIFAR10 in-distribution with CIFAR100 test as a public near-OoD substitute. The algorithm is unchanged; only dataset scale is reduced.
-- Paper CIFAR appendix averages over SVHN, LSUN, iSUN, Textures, and Places365 with released ResNet18 checkpoints. Initial reproduction trains a compact ResNet-style CIFAR classifier locally and uses CIFAR100 as the first OoD set to avoid extra large downloads before the first job.
+- Paper primary setting: ImageNet-1K in-distribution with iNaturalist, SUN, Places, and Textures OoD datasets. Reproduction: CIFAR10 in-distribution with SVHN test as a public OOD dataset from the paper's CIFAR appendix. The algorithm is unchanged; dataset scale is reduced.
+- Paper CIFAR appendix averages over SVHN, LSUN, iSUN, Textures, and Places365 with released ResNet18 checkpoints. This reproduction trains a compact ResNet-style CIFAR classifier locally and uses SVHN as the minimum OOD dataset to fit the budget.
