@@ -4,6 +4,11 @@
 
 ## Progress Log
 
+### [2026-06-19 20:49] - core_claim
+- Revalidated the packaged reproduction with `python validate.py --compare`.
+- Confirmed the main evaluator reads method/baseline score artifacts and keeps `eval/` independent from `method/`.
+- No additional compute job is needed; final milestone remains `core_claim`.
+
 ### [2026-06-19 20:25] - core_claim
 - Job `e3796b14-fbf` rescored the existing SVHN and Textures/DTD artifacts with Nyström included.
 - Nyström underperformed KNN on both final scored settings, so the additional Textures result remains a negative extension.

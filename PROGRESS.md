@@ -11,6 +11,7 @@
 - Final audit on 2026-06-19 verified `python validate.py --compare` passes and that workspace-local download paths resolve for CIFAR10, CIFAR100, and SVHN.
 - Continuation audit on 2026-06-19 found and fixed a wrapper issue: `scripts/method.sh` and `scripts/baseline.sh` now evaluate the output directory passed on the command line instead of falling back to the default unless `RUN_DIR` is set.
 - Added DTD/Textures loading and a second evaluation target so the same trained CIFAR backbone can test whether the core claim extends beyond SVHN.
+- Final continuation audit on 2026-06-19 re-ran `python validate.py --compare`, checked the artifact-based evaluators, and found no blocker requiring another compute submission.
 
 ## Results
 
@@ -75,6 +76,7 @@ Job `e3796b14-fbf` rescored the existing SVHN and Textures/DTD artifacts with Ny
 - Fixed during continuation audit: the initial evaluator ignored stored detector-state sizes, so the scoring target lacked the paper's memory-efficiency constraint. `storage_ratio_vs_knn` is now computed from artifacts.
 - Fixed after job `992e240a-245`: baseline script now runs as a module and uses a chunked deterministic KNN implementation.
 - Fixed during second continuation audit: method and baseline wrapper scripts inferred evaluation output directories incorrectly when invoked standalone with explicit output arguments.
+- `validate.py` emits heuristic warnings for `eval/train/evaluate.py` and `eval/test/evaluate.py` because they use deterministic random splits; these evaluators still read `*_scores.npz` artifacts and do not import or rerun the method.
 
 ## Deviations from Paper
 
