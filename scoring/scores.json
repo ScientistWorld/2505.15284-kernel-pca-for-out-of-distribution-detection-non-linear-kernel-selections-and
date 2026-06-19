@@ -3,28 +3,72 @@
     "cifar10_svhn_standard_ood_detection": {
       "results": {
         "knn": {
+          "avg_aupr_in": 95.57773706698693,
           "avg_auroc": 94.218412,
+          "avg_fpr90": 19.71,
           "avg_fpr95": 40.69,
+          "detection_error": 11.429999999999998,
           "storage_ratio_vs_knn": 1.0
         },
+        "kpca_nys": {
+          "avg_aupr_in": 92.70240744561833,
+          "avg_auroc": 89.690555,
+          "avg_fpr90": 42.67,
+          "avg_fpr95": 73.39,
+          "detection_error": 14.69,
+          "storage_ratio_vs_knn": 0.06288
+        },
         "kpca_rff": {
+          "avg_aupr_in": 95.66658804360135,
           "avg_auroc": 94.278686,
+          "avg_fpr90": 17.549999999999997,
           "avg_fpr95": 38.76,
+          "detection_error": 11.355,
           "storage_ratio_vs_knn": 0.04124
+        },
+        "pca": {
+          "avg_aupr_in": 76.96556497072967,
+          "avg_auroc": 71.239446,
+          "avg_fpr90": 89.68,
+          "avg_fpr95": 97.33000000000001,
+          "detection_error": 30.599999999999998,
+          "storage_ratio_vs_knn": 0.0002
         }
       }
     },
     "cifar10_textures_standard_ood_detection": {
       "results": {
         "knn": {
+          "avg_aupr_in": 96.12496943810919,
           "avg_auroc": 92.50272695035461,
+          "avg_fpr90": 25.549645390070925,
           "avg_fpr95": 46.52482269503546,
+          "detection_error": 14.138687943262413,
           "storage_ratio_vs_knn": 1.0
         },
+        "kpca_nys": {
+          "avg_aupr_in": 94.30686666347538,
+          "avg_auroc": 88.82241312056738,
+          "avg_fpr90": 43.12056737588652,
+          "avg_fpr95": 70.92198581560284,
+          "detection_error": 16.53531914893617,
+          "storage_ratio_vs_knn": 0.06288
+        },
         "kpca_rff": {
+          "avg_aupr_in": 94.54018959291326,
           "avg_auroc": 89.95418971631206,
+          "avg_fpr90": 30.319148936170215,
           "avg_fpr95": 53.91843971631206,
+          "detection_error": 16.21804964539007,
           "storage_ratio_vs_knn": 0.04124
+        },
+        "pca": {
+          "avg_aupr_in": 81.52891616881716,
+          "avg_auroc": 70.99880141843971,
+          "avg_fpr90": 72.10992907801419,
+          "avg_fpr95": 81.40070921985816,
+          "detection_error": 34.690602836879435,
+          "storage_ratio_vs_knn": 0.0002
         }
       }
     }
