@@ -2,8 +2,8 @@
 # Once you set action to 'done', STOP immediately.
 # Do NOT sleep, poll, or wait. The system reads this file
 # only after your turn ends.
-action: pending
+action: done
 gpus: 0
 test: false
 milestone: core_claim
-notes: ""
+notes: "Deterministic 50/50 per-score split over existing OOD score artifacts; train/test both report avg_fpr95, avg_auroc, and storage_ratio_vs_knn; scripts written, scores produced later."
