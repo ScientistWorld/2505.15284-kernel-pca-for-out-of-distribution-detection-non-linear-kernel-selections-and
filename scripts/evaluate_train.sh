@@ -3,7 +3,7 @@
 # contract: pass one or more output run directories, or omit arguments to
 # discover score artifacts under outputs/.
 
-set -e
+set -euo pipefail
 
 cd /home/user
 

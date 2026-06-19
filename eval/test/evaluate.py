@@ -10,7 +10,11 @@ REFERENCE_PATH = Path("scoring/reference.json")
 
 
 def fpr95(in_scores: np.ndarray, ood_scores: np.ndarray) -> float:
-    threshold = np.quantile(in_scores, 0.05)
+    return fpr_at_tpr(in_scores, ood_scores, 95.0)
+
+
+def fpr_at_tpr(in_scores: np.ndarray, ood_scores: np.ndarray, tpr: float) -> float:
+    threshold = np.quantile(in_scores, 1.0 - tpr / 100.0)
     return float((ood_scores > threshold).mean() * 100.0)
 
 
@@ -27,6 +31,37 @@ def auroc(in_scores: np.ndarray, ood_scores: np.ndarray) -> float:
     n_neg = len(ood_scores)
     auc = (pos_ranks - n_pos * (n_pos + 1) / 2.0) / (n_pos * n_neg)
     return float(auc * 100.0)
+
+
+def aupr_in(in_scores: np.ndarray, ood_scores: np.ndarray) -> float:
+    scores = np.concatenate([in_scores, ood_scores])
+    labels = np.concatenate(
+        [np.ones_like(in_scores, dtype=np.int64), np.zeros_like(ood_scores, dtype=np.int64)]
+    )
+    order = np.argsort(-scores, kind="mergesort")
+    ranked_labels = labels[order]
+    positives_seen = np.cumsum(ranked_labels)
+    ranks = np.arange(1, len(ranked_labels) + 1)
+    precision_at_rank = positives_seen / ranks
+    return float((precision_at_rank * ranked_labels).sum() / max(ranked_labels.sum(), 1) * 100.0)
+
+
+def detection_error(in_scores: np.ndarray, ood_scores: np.ndarray) -> float:
+    in_sorted = np.sort(np.asarray(in_scores, dtype=np.float64))
+    ood_sorted = np.sort(np.asarray(ood_scores, dtype=np.float64))
+    thresholds = np.concatenate(
+        [
+            np.array([-np.inf, np.inf]),
+            in_sorted,
+            ood_sorted,
+        ]
+    )
+    unique_thresholds = np.unique(thresholds)
+    fnr = np.searchsorted(in_sorted, unique_thresholds, side="right") / max(len(in_sorted), 1)
+    ood_accepted = len(ood_sorted) - np.searchsorted(ood_sorted, unique_thresholds, side="right")
+    fpr = ood_accepted / max(len(ood_sorted), 1)
+    best = np.min(0.5 * (fnr + fpr))
+    return float(best * 100.0)
 
 
 def experiment_name(run_dir: Path) -> str:
@@ -48,7 +83,7 @@ def known_experiments() -> set[str]:
 
 def discover_run_dirs() -> list[Path]:
     experiments = known_experiments()
-    by_experiment: dict[str, Path] = {}
+    run_dirs = []
     for run_dir in sorted(Path("outputs").glob("*")):
         if not run_dir.is_dir():
             continue
@@ -57,8 +92,8 @@ def discover_run_dirs() -> list[Path]:
         experiment = experiment_name(run_dir)
         if experiments and experiment not in experiments:
             continue
-        by_experiment[experiment] = run_dir
-    return [by_experiment[experiment] for experiment in sorted(by_experiment)]
+        run_dirs.append(run_dir)
+    return run_dirs
 
 
 def split_indices(length: int, key: str) -> np.ndarray:
@@ -116,7 +151,10 @@ def add_result(
 ) -> None:
     metrics = {
         "avg_fpr95": fpr95(in_scores, ood_scores),
+        "avg_fpr90": fpr_at_tpr(in_scores, ood_scores, 90.0),
         "avg_auroc": auroc(in_scores, ood_scores),
+        "avg_aupr_in": aupr_in(in_scores, ood_scores),
+        "detection_error": detection_error(in_scores, ood_scores),
         "_storage_mib": float(np.asarray(storage_mib)),
     }
     experiment_results = results.setdefault("experiments", {}).setdefault(experiment, {"results": {}})[
@@ -185,7 +223,7 @@ def main() -> None:
             "bash scripts/evaluate_test.sh outputs/cifar10_svhn_resnet18 outputs/cifar10_textures_resnet18"
         )
 
-    results = {"experiments": {}}
+    results = {"_slice": "test", "experiments": {}}
     for run_dir in run_dirs:
         evaluate_run_dir(results, run_dir, required_methods)
     assert_required_scored(results, required_methods)

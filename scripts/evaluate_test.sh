@@ -3,7 +3,7 @@
 # train slice, but writes scoring/scores_test.json and filters to the method
 # entries that were present in scoring/scores_train.json when available.
 
-set -e
+set -euo pipefail
 
 cd /home/user
 
