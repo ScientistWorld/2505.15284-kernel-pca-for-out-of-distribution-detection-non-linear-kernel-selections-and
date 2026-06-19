@@ -9,9 +9,12 @@
 # Make sure all data, code, and dependencies are already in the
 # workspace or baked into the container before submitting.
 
-set -e
+set -euo pipefail
 
 cd /home/user
 
-bash scripts/evaluate.sh outputs/cifar10_svhn_resnet18 outputs/cifar10_textures_resnet18
-cat scoring/scores.json
+bash scripts/evaluate_train.sh outputs/cifar10_svhn_resnet18 outputs/cifar10_textures_resnet18
+bash scripts/evaluate_test.sh outputs/cifar10_svhn_resnet18 outputs/cifar10_textures_resnet18
+
+cat scoring/scores_train.json
+cat scoring/scores_test.json
