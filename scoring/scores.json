@@ -13,6 +13,20 @@
           "storage_ratio_vs_knn": 0.04124
         }
       }
+    },
+    "cifar10_textures_standard_ood_detection": {
+      "results": {
+        "knn": {
+          "avg_auroc": 92.50272695035461,
+          "avg_fpr95": 46.52482269503546,
+          "storage_ratio_vs_knn": 1.0
+        },
+        "kpca_rff": {
+          "avg_auroc": 89.95418971631206,
+          "avg_fpr95": 53.91843971631206,
+          "storage_ratio_vs_knn": 0.04124
+        }
+      }
     }
   }
 }
