@@ -6,4 +6,4 @@ action: submit
 gpus: 0
 test: true
 milestone: core_claim
-notes: "CPU artifact-validation job after making the canonical OOD evaluator method-name agnostic and requiring KNN for storage-ratio scoring."
+notes: "CPU validation rerun after filtering discovered OOD score artifacts to methods declared in reference.json."
