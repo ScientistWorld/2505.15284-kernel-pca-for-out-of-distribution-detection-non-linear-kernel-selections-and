@@ -17,4 +17,4 @@
 - Confirmed `eval/` is method-independent, reads saved score artifacts, recomputes FPR95/AUROC/storage metrics, and passes `python validate.py --compare`.
 
 ## Stop Justification
-- Completed the packaged minimum reproduction at milestone `core_claim`.
+- Completed at milestone `core_claim`.
