@@ -1,9 +1,9 @@
-# This iteration submits a compute job.
-# Once you set action to 'submit', STOP immediately.
+# This iteration is complete.
+# Once you set action to 'done', STOP immediately.
 # Do NOT sleep, poll, or wait. The system reads this file
 # only after your turn ends.
-action: submit
+action: done
 gpus: 0
 test: false
 milestone: core_claim
-notes: "Regenerate train/test split scores after filtering to validated scores.json methods, removing weak Nyström/PCA artifacts from split scoring."
+notes: "Validation fixed: train/test split scores now contain only validated KNN and KPCA-RFF methods; weak Nyström/PCA artifact entries removed from split scoring. python validate.py passes."

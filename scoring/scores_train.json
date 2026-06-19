@@ -11,14 +11,6 @@
           "detection_error": 11.62,
           "storage_ratio_vs_knn": 1.0
         },
-        "kpca_nys": {
-          "avg_aupr_in": 92.81476622739027,
-          "avg_auroc": 89.832664,
-          "avg_fpr90": 40.18,
-          "avg_fpr95": 73.54,
-          "detection_error": 14.56,
-          "storage_ratio_vs_knn": 0.06288
-        },
         "kpca_rff": {
           "avg_aupr_in": 95.82902290869424,
           "avg_auroc": 94.442472,
@@ -26,14 +18,6 @@
           "avg_fpr95": 38.48,
           "detection_error": 10.89,
           "storage_ratio_vs_knn": 0.04124
-        },
-        "pca": {
-          "avg_aupr_in": 77.08308755762626,
-          "avg_auroc": 71.568248,
-          "avg_fpr90": 88.42,
-          "avg_fpr95": 96.64,
-          "detection_error": 30.29,
-          "storage_ratio_vs_knn": 0.0002
         }
       }
     },
@@ -47,14 +31,6 @@
           "detection_error": 13.494964539007093,
           "storage_ratio_vs_knn": 1.0
         },
-        "kpca_nys": {
-          "avg_aupr_in": 94.23502584468126,
-          "avg_auroc": 88.77682978723405,
-          "avg_fpr90": 42.80141843971631,
-          "avg_fpr95": 69.43262411347517,
-          "detection_error": 16.69595744680851,
-          "storage_ratio_vs_knn": 0.06288
-        },
         "kpca_rff": {
           "avg_aupr_in": 94.53440905198036,
           "avg_auroc": 89.97214893617021,
@@ -62,14 +38,6 @@
           "avg_fpr95": 53.86524822695036,
           "detection_error": 16.131985815602835,
           "storage_ratio_vs_knn": 0.04124
-        },
-        "pca": {
-          "avg_aupr_in": 81.9214467168573,
-          "avg_auroc": 71.63364539007092,
-          "avg_fpr90": 70.85106382978724,
-          "avg_fpr95": 80.88652482269504,
-          "detection_error": 34.21524822695036,
-          "storage_ratio_vs_knn": 0.0002
         }
       }
     }
