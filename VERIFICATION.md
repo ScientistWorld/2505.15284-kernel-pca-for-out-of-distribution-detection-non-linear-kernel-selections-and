@@ -9,6 +9,7 @@ The workspace started at `core_claim` with a working, scaled CIFAR10 OoD reprodu
 - **Minor:** `briefing/evaluation.md` and `scoring/EXPERIMENTS.md` leaked method-specific wording into files that must stay method-agnostic for from-scratch scientist agents.
 - **Minor:** Generated job logs under `jobs/` and trajectory JSONL files were tracked by git. These are not reusable gym assets.
 - **Minor:** `scripts/evaluate*.sh` cannot run under the login-node Python because NumPy is not installed there. This is not a packaging blocker because `environment/setup.sh` installs NumPy and the existing scores were produced in the compute container.
+- **Minor:** The reusable evaluator discovered an extra PCA sanity-check artifact and wrote it into `scores*.json`, but `reference.json` does not declare that method. This caused `validate.py --compare` to fail in job `1bd36146-e39`.
 - **Cosmetic/known:** `validate.py` emits heuristic warnings for `eval/train/evaluate.py` and `eval/test/evaluate.py` because they use deterministic random splits. Manual inspection confirmed they read `*_scores.npz` artifacts and do not import or rerun `method/`.
 
 ## Fixes Applied
@@ -16,7 +17,8 @@ The workspace started at `core_claim` with a working, scaled CIFAR10 OoD reprodu
 - Rewrote the strict method-agnostic documentation so `briefing/evaluation.md` and `scoring/EXPERIMENTS.md` describe only the task, metrics, datasets, and benchmark purpose.
 - Added `jobs/` to `.gitignore` and removed `jobs/` plus `trajectory/` artifacts from git tracking.
 - Verified all URLs in `scripts/download.sh` with `curl -I -L --max-time 15`; all resolved to HTTP 200.
-- Re-ran `python validate.py --compare`; all checks pass, with only the known false-positive train/test evaluator warnings.
+- Updated `eval/evaluate_ood.py` so the default score output includes only methods declared for each experiment in `scoring/reference.json`, while retaining an explicit option to include unreferenced discovered artifacts for debugging.
+- Re-ran `scripts/evaluate.sh`, `scripts/evaluate_train.sh`, `scripts/evaluate_test.sh`, and `python validate.py --compare` inside the compute container in job `d75cdb31-c20`; all checks passed, with only the known false-positive train/test evaluator warnings.
 
 ## Final Judgment
 

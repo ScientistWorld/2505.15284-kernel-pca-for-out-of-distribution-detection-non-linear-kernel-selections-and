@@ -4,6 +4,11 @@
 
 ## Progress Log
 
+### [2026-06-19 21:07] - core_claim
+- Job `d75cdb31-c20` reran the packaged scoring pipeline in the compute container.
+- `scripts/evaluate.sh`, `scripts/evaluate_train.sh`, `scripts/evaluate_test.sh`, and `python validate.py --compare` completed successfully.
+- Final verification remains `core_claim`; the workspace is ready for gym use with the documented scaled-CIFAR limitation.
+
 ### [2026-06-19 21:05] - core_claim
 - Final verifier confirmed the workspace is ready for gym use at `core_claim`.
 - Cleaned method-specific leakage from strict method-agnostic docs.
