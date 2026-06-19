@@ -2,7 +2,7 @@
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends. Sleeping blocks the entire pipeline.
 action: submit
-gpus: 1
+gpus: 0
 test: true
-milestone: none
-notes: "Continuation audit passed after fixing storage-ratio constraint scoring. Run GPU test: train CIFAR backbone, run KPCA RFF/Nystrom and PCA/KNN baselines, then evaluate artifacts."
+milestone: method_runs
+notes: "Follow-up CPU test after method_runs: run patched PCA/KNN baselines on existing feature artifacts and regenerate scores.json with storage ratios."
