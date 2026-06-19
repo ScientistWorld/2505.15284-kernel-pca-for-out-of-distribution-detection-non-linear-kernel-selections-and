@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: none**
+**Current: method_runs**
 
 ## Progress Log
 
@@ -8,6 +8,10 @@
 - Read the paper's method and experiment sections.
 - Cloned the official implementation for reference.
 - Implemented the benchmark pipeline and prepared the first cluster run.
+
+### [2026-06-19 17:35] - method_runs
+- First GPU test trained the CIFAR backbone for 12 epochs and executed the paper's KPCA RFF and energy-selected Nyström detectors.
+- The job wrote `outputs/cifar10_cifar100/kpca_scores.npz`; the remaining failure was in the baseline script import path, not in the paper method.
 
 ## Stop Justification
 - Not stopped.

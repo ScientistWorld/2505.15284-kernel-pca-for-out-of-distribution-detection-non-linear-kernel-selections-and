@@ -13,6 +13,5 @@ set -e
 
 cd /home/user
 
-bash scripts/method.sh --epochs 12 --fit-samples 15000 --rff-m 384 --nys-m 384
 bash scripts/baseline.sh
 bash scripts/evaluate.sh outputs/cifar10_cifar100

@@ -17,5 +17,5 @@ set -e
 
 cd /home/user
 
-python baseline/run_cifar_baselines.py "$@"
+python -m baseline.run_cifar_baselines "$@"
 bash scripts/evaluate.sh outputs/cifar10_cifar100

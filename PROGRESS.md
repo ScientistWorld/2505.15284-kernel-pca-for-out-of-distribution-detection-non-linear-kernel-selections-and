@@ -10,18 +10,24 @@
 
 ## Results
 
-No cluster results yet. The first submitted job will train the CIFAR backbone, run KPCA RFF/Nyström and PCA/KNN baselines, and write `scoring/scores.json`.
+Job `992e240a-245` trained the CIFAR backbone for 12 epochs and executed the paper method. The classifier reached 87.25% CIFAR10 test accuracy. Partial KPCA scores on CIFAR100 were:
+
+- KPCA RFF: 80.84 FPR95, 75.38 AUROC
+- KPCA Nyström: 73.83 FPR95, 79.11 AUROC
+
+The job failed before scoring baselines because `baseline/run_cifar_baselines.py` was invoked as a file and could not import the repo-level `method` package. That import-path bug is fixed; the next job scores PCA/KNN baselines and rewrites `scoring/scores.json`.
 
 ## Remaining
 
-- Run the first GPU job and inspect `scoring/scores.json`.
-- If the proposed variants do not beat trivial or linear baselines, tune the scaled CIFAR hyperparameters or increase training epochs.
-- Run the first GPU job and inspect the storage-ratio constraint alongside FPR95/AUROC.
+- Run the baseline/evaluation follow-up job and inspect `scoring/scores.json`.
+- If the proposed variants do not beat PCA/KNN, tune the scaled CIFAR hyperparameters or increase training epochs.
+- Inspect the storage-ratio constraint alongside FPR95/AUROC.
 
 ## Issues
 
 - The paper's headline ImageNet benchmark requires several large OoD datasets not present in the workspace. The first reproduction uses a smaller public CIFAR protocol to preserve the method while fitting the budget.
 - Fixed during continuation audit: the initial evaluator ignored stored detector-state sizes, so the scoring target lacked the paper's memory-efficiency constraint. `storage_ratio_vs_knn` is now computed from artifacts.
+- Fixed after job `992e240a-245`: baseline script now runs as a module and uses a chunked deterministic KNN implementation.
 
 ## Deviations from Paper
 
