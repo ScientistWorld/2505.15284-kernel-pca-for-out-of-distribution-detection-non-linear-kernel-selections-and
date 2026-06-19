@@ -1,8 +1,8 @@
 # IMPORTANT: Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends. Sleeping blocks the entire pipeline.
-action: pending
+action: submit
 gpus: 1
-test: false
+test: true
 milestone: none
-notes: ""
+notes: "Continuation audit passed after fixing storage-ratio constraint scoring. Run GPU test: train CIFAR backbone, run KPCA RFF/Nystrom and PCA/KNN baselines, then evaluate artifacts."

@@ -1,0 +1,16 @@
+{
+  "experiments": {
+    "cifar10_cifar100_standard_ood_detection": {
+      "results": {
+        "kpca_nys": {
+          "avg_auroc": 79.109914,
+          "avg_fpr95": 73.83
+        },
+        "kpca_rff": {
+          "avg_auroc": 75.378154,
+          "avg_fpr95": 80.84
+        }
+      }
+    }
+  }
+}
