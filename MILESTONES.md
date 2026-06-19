@@ -17,5 +17,9 @@
 - CPU follow-up job scored KNN/PCA baselines and regenerated CIFAR100 metrics from artifacts.
 - CIFAR100 remained a method-runs result rather than core-claim evidence because KNN slightly outperformed KPCA on the primary detection metrics.
 
+### [2026-06-19 18:05] - method_runs
+- SVHN job completed the paper method, baseline, and evaluator without errors.
+- Nyström KPCA improved AUROC and storage versus the existing baseline but did not yet beat KNN on FPR95, so the result remains below core_claim.
+
 ## Stop Justification
 - Not stopped.

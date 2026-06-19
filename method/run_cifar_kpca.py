@@ -123,8 +123,12 @@ def main():
     np.savez_compressed(
         output_dir / "feature_cache.npz",
         fit_features=fit_features,
+        fit_logits=fit_logits,
         in_features=in_features,
+        in_logits=in_logits,
+        in_labels=in_labels,
         ood_features=ood_features,
+        ood_logits=ood_logits,
     )
 
     rff = fit_rff_kpca(fit_features, gamma=args.rff_gamma, num_features=args.rff_m, exp_var_ratio=args.rff_var, seed=args.seed)

@@ -24,6 +24,7 @@ RUN_DIR=outputs/cifar10_svhn bash scripts/method.sh \
 
 RUN_DIR=outputs/cifar10_svhn bash scripts/baseline.sh \
   --features outputs/cifar10_svhn/feature_cache.npz \
-  --output outputs/cifar10_svhn/baseline_scores.npz
+  --output outputs/cifar10_svhn/baseline_scores.npz \
+  --knn-k 50
 
 bash scripts/evaluate.sh outputs/cifar10_svhn

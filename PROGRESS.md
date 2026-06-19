@@ -23,10 +23,18 @@ Job `118dbe87-9a0` scored the CIFAR100 baseline artifacts:
 
 This verifies that the full method/baseline/evaluator pipeline runs, but it does not support the core claim because KNN slightly outperformed KPCA on the CIFAR100 substitute. The next job switches the minimum core experiment to SVHN, which is one of the paper's CIFAR10 OOD datasets.
 
+Job `579a5765-2a0` ran the SVHN target with the same 12-epoch CIFAR backbone:
+
+- KNN: 89.08 FPR95, 78.46 AUROC, 1.0 storage ratio
+- KPCA Nyström: 90.39 FPR95, 83.37 AUROC, 0.1554 storage ratio
+- KPCA RFF: 98.49 FPR95, 75.22 AUROC, 0.053 storage ratio
+
+Nyström improved AUROC and storage but missed KNN on the primary FPR95 metric. Follow-up audit found the baseline used 1-NN distance, while the referenced KNN detector uses k-th nearest-neighbor distance; the next CPU job reruns baseline scoring with `k=50`.
+
 ## Remaining
 
-- Run the SVHN method/baseline/evaluation job and inspect `scoring/scores.json`.
-- If the proposed variants do not beat KNN on SVHN, tune the kernel approximation hyperparameters or increase backbone training.
+- Rerun the corrected k-th KNN baseline on the existing SVHN feature artifacts and inspect `scoring/scores.json`.
+- If the proposed variants still do not beat KNN on SVHN, increase backbone fidelity/training and rerun the detector.
 - Inspect the storage-ratio constraint alongside FPR95/AUROC.
 
 ## Issues
