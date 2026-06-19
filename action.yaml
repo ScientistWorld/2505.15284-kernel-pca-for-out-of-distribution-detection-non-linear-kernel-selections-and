@@ -6,4 +6,4 @@ action: done
 gpus: 0
 test: false
 milestone: core_claim
-notes: "Packaging audit complete: download.sh has executable public fetches for CIFAR-10, CIFAR-100, SVHN, and DTD; URL HEAD checks and python validate.py pass."
+notes: "Final audit complete: core_claim reproduction is packaged; python validate.py --compare passes; no further compute job is needed."
