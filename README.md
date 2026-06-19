@@ -61,13 +61,13 @@ The benchmark uses standard OoD detection metrics computed from scalar detector 
 
 ## Baselines and Targets
 
-The paper's CIFAR10 appendix reports standard-training ResNet18 averages over SVHN, LSUN, iSUN, Textures, and Places365. KNN is the main feature-distance baseline, with 30.77 FPR95 and 94.15 AUROC. The proposed variants report 27.34/94.95 for the random-feature approximation and 25.73/95.25 for the Nyström approximation.
+The paper's CIFAR10 appendix reports standard-training ResNet18 averages over SVHN, LSUN, iSUN, Textures, and Places365. KNN is the main feature-distance baseline, with 30.77 FPR95 and 94.15 AUROC. The paper's two reported detector variants improve those averages to 27.34/94.95 and 25.73/95.25.
 
-This reproduction uses CIFAR10 test images as in-distribution and SVHN test images as the minimum public OOD dataset from the paper's CIFAR10 suite. Exact numbers are not expected to match the paper's multi-dataset average, but the comparison should still show whether the proposed detectors separate shifted images better than simple feature-space baselines.
+This reproduction uses CIFAR10 test images as in-distribution and SVHN test images as the minimum public OOD dataset from the paper's CIFAR10 suite. Exact numbers are not expected to match the paper's multi-dataset average, but the comparison should still show whether detectors separate shifted images better than simple feature-space baselines.
 
 ## Evaluation Protocol
 
-Run the method to produce per-sample score arrays under `outputs/cifar10_svhn/`, then run `bash scripts/evaluate.sh outputs/cifar10_svhn`. The evaluator reads score artifacts only and writes `scoring/scores.json`; it does not import or rerun the method. For fair comparison, use the fixed CIFAR10 training split for detector fitting, CIFAR10 test split for in-distribution evaluation, and SVHN test split for OoD evaluation.
+Produce per-sample score arrays under an output run directory, then run `bash scripts/evaluate.sh <run-dir>`. The evaluator reads score artifacts only and writes `scoring/scores.json`; it does not import or rerun a detector. For fair comparison, use the fixed CIFAR10 training split for detector fitting, CIFAR10 test split for in-distribution evaluation, and SVHN or DTD/Textures for OoD evaluation.
 
 ---
 
@@ -287,6 +287,46 @@ Run the method to produce per-sample score arrays under `outputs/cifar10_svhn/`,
 
 <details>
 <summary>Progress Log</summary>
+
+### [2026-06-19 20:25] - core_claim
+- Job `e3796b14-fbf` rescored the existing SVHN and Textures/DTD artifacts with Nyström included.
+- Nyström underperformed KNN on both final scored settings, so the additional Textures result remains a negative extension.
+- Final packaged reproduction stays at `core_claim`: KPCA-RFF beats KNN on SVHN while using much less detector state.
+
+### [2026-06-19 20:23] - core_claim
+- Job `25139195-88f` completed the Textures/DTD extension without errors.
+- The RFF KPCA variant did not beat KNN on Textures/DTD, so this does not justify `core_claim_plus`.
+- Submitted a zero-GPU artifact-only scoring job to include the already-computed Nyström results before final wrap-up.
+
+### [2026-06-19 20:15] - core_claim
+- Continuation audit verified that the implementation is the paper's actual Cosine-Gaussian KPCA detector, not a surrogate.
+- Fixed wrapper-script output-directory handling so standalone method and baseline runs evaluate the artifacts they just wrote.
+- Added a Textures/DTD OOD setting and submitted it as an extension attempt; milestone remains `core_claim` until that job returns scores.
+
+### [2026-06-19 20:08] - core_claim
+- Completed a scaled CIFAR10/SVHN reproduction of the paper's actual Cosine-Gaussian KPCA detector.
+- The final scored run uses the explicit RFF KPCA path and a corrected k-th KNN baseline on the same cached CIFAR ResNet18-style features.
+- Reproduced scores support the central claim on the primary metric and storage constraint: KPCA-RFF improves FPR95 over KNN while retaining far less detector state.
+
+</details>
+
+### Iteration 8: gpt-5.5 (verifier)
+- **Milestone**: `core_claim` | **Status**: done
+- **Working time**: 6m | **GPU**: 0.0h
+- **Jobs**: 8 total (7 completed, 1 failed)
+
+<details>
+<summary>Progress Log</summary>
+
+### [2026-06-19 21:05] - core_claim
+- Final verifier confirmed the workspace is ready for gym use at `core_claim`.
+- Cleaned method-specific leakage from strict method-agnostic docs.
+- Removed generated job and trajectory artifacts from git tracking.
+
+### [2026-06-19 20:49] - core_claim
+- Revalidated the packaged reproduction with `python validate.py --compare`.
+- Confirmed the main evaluator reads method/baseline score artifacts and keeps `eval/` independent from `method/`.
+- No additional compute job is needed; final milestone remains `core_claim`.
 
 ### [2026-06-19 20:25] - core_claim
 - Job `e3796b14-fbf` rescored the existing SVHN and Textures/DTD artifacts with Nyström included.
