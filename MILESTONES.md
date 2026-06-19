@@ -30,4 +30,4 @@
 - KPCA RFF achieved lower FPR95 and higher AUROC than corrected KNN while using roughly 4% of the KNN detector state, providing the final packaged core-claim result.
 
 ## Stop Justification
-- Stopped at core_claim after packaging a reusable environment and a successful CIFAR10/SVHN reproduction. Higher milestones would require additional OOD datasets or the paper's larger ImageNet protocol.
+- Completed at milestone `core_claim`.
