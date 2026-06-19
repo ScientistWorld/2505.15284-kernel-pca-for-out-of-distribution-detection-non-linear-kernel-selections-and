@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: method_runs**
+**Current: core_claim**
 
 ## Progress Log
 
@@ -20,6 +20,10 @@
 ### [2026-06-19 18:05] - method_runs
 - SVHN job completed the paper method, baseline, and evaluator without errors.
 - Nyström KPCA improved AUROC and storage versus the existing baseline but did not yet beat KNN on FPR95, so the result remains below core_claim.
+
+### [2026-06-19 18:15] - core_claim
+- Corrected the KNN baseline to k-th nearest-neighbor scoring and reran evaluation on the SVHN artifacts.
+- KPCA Nyström achieved lower FPR95 than KNN with substantially lower inference-state storage, satisfying the minimum core claim on the primary metric and constraint.
 
 ## Stop Justification
 - Not stopped.

@@ -19,7 +19,8 @@ def set_seed(seed: int):
 
 def train_model(args, device):
     ckpt_path = Path(args.checkpoint_path) if args.checkpoint_path else Path(args.output_dir) / "cifar_resnet.pt"
-    model = CifarResNet(width=args.width, feature_dim=args.feature_dim).to(device)
+    blocks = tuple(int(item) for item in args.blocks.split(","))
+    model = CifarResNet(width=args.width, blocks=blocks, feature_dim=args.feature_dim).to(device)
     if ckpt_path.exists() and not args.force_train:
         model.load_state_dict(torch.load(ckpt_path, map_location=device)["model"])
         return model
@@ -85,6 +86,7 @@ def main():
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--lr", type=float, default=0.08)
     parser.add_argument("--width", type=int, default=32)
+    parser.add_argument("--blocks", default="2,2,2")
     parser.add_argument("--feature-dim", type=int, default=128)
     parser.add_argument("--rff-m", type=int, default=512)
     parser.add_argument("--nys-m", type=int, default=512)

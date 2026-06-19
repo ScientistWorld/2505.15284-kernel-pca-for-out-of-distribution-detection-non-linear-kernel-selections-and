@@ -36,10 +36,13 @@ class CifarResNet(nn.Module):
             nn.BatchNorm2d(width),
             nn.ReLU(inplace=True),
         )
-        self.layer1 = self._make_layer(width, blocks[0], stride=1)
-        self.layer2 = self._make_layer(width * 2, blocks[1], stride=2)
-        self.layer3 = self._make_layer(width * 4, blocks[2], stride=2)
-        self.proj = nn.Linear(width * 4, feature_dim)
+        layers = []
+        for stage_index, num_blocks in enumerate(blocks):
+            planes = width * (2**stage_index)
+            stride = 1 if stage_index == 0 else 2
+            layers.append(self._make_layer(planes, num_blocks, stride=stride))
+        self.layers = nn.ModuleList(layers)
+        self.proj = nn.Linear(self.in_planes, feature_dim)
         self.fc = nn.Linear(feature_dim, num_classes)
 
     def _make_layer(self, planes, num_blocks, stride):
@@ -52,9 +55,8 @@ class CifarResNet(nn.Module):
 
     def features(self, x):
         out = self.stem(x)
-        out = self.layer1(out)
-        out = self.layer2(out)
-        out = self.layer3(out)
+        for layer in self.layers:
+            out = layer(out)
         out = F.adaptive_avg_pool2d(out, 1).flatten(1)
         return F.relu(self.proj(out), inplace=True)
 

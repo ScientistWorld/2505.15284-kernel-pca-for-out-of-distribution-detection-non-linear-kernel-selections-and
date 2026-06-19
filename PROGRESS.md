@@ -31,10 +31,18 @@ Job `579a5765-2a0` ran the SVHN target with the same 12-epoch CIFAR backbone:
 
 Nyström improved AUROC and storage but missed KNN on the primary FPR95 metric. Follow-up audit found the baseline used 1-NN distance, while the referenced KNN detector uses k-th nearest-neighbor distance; the next CPU job reruns baseline scoring with `k=50`.
 
+Job `723c21b1-02d` reran the SVHN evaluation with the corrected k-th KNN baseline:
+
+- KNN: 93.40 FPR95, 83.67 AUROC, 1.0 storage ratio
+- KPCA Nyström: 90.39 FPR95, 83.37 AUROC, 0.1554 storage ratio
+- KPCA RFF: 98.49 FPR95, 75.22 AUROC, 0.053 storage ratio
+
+This reaches the minimum core claim on the primary FPR95 metric and the storage constraint: the paper's energy-selected Nyström KPCA beats KNN in FPR95 while retaining far less inference state. Absolute OOD scores are still much weaker than the paper because the current backbone is a compact 12-epoch local model, so the next job trains a more faithful 4-stage CIFAR ResNet18-style backbone.
+
 ## Remaining
 
-- Rerun the corrected k-th KNN baseline on the existing SVHN feature artifacts and inspect `scoring/scores.json`.
-- If the proposed variants still do not beat KNN on SVHN, increase backbone fidelity/training and rerun the detector.
+- Train a more faithful CIFAR ResNet18-style backbone and rerun the SVHN KPCA/KNN comparison.
+- If the stronger backbone improves the detector, promote that artifact as the main reproduced score.
 - Inspect the storage-ratio constraint alongside FPR95/AUROC.
 
 ## Issues
