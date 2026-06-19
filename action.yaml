@@ -1,8 +1,8 @@
-# This iteration submits a compute job.
-# Once you set action to 'submit', STOP immediately.
+# This iteration is complete.
+# Once you set action to 'done', STOP immediately.
 # Do NOT sleep, poll, or wait. The system reads this file
 # only after your turn ends.
-action: submit
+action: done
 gpus: 0
 test: false
-notes: "Run train/test slice evaluators on final SVHN and Textures score artifacts; populate scores_train/test."
+notes: "Deterministic 50/50 artifact split; 48 train metrics and 48 test metrics across SVHN/Textures and 4 methods; train/test gaps are small, non-identical, and unsaturated. Caveat: KPCA-RFF beats KNN on SVHN but not Textures while preserving storage efficiency."
