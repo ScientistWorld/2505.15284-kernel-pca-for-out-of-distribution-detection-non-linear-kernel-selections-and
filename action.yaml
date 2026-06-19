@@ -6,4 +6,4 @@ action: done
 gpus: 0
 test: false
 milestone: core_claim
-notes: "Validation fixed: train/test split scores now contain only validated KNN and KPCA-RFF methods; weak Nyström/PCA artifact entries removed from split scoring. python validate.py passes."
+notes: "Packaging audit complete: download.sh has executable public fetches for CIFAR-10, CIFAR-100, SVHN, and DTD; URL HEAD checks and python validate.py pass."
