@@ -280,6 +280,36 @@ Run the method to produce per-sample score arrays under `outputs/cifar10_svhn/`,
 
 </details>
 
+### Iteration 7: gpt-5.5 (packager)
+- **Milestone**: `core_claim` | **Status**: done
+- **Working time**: 2m | **GPU**: 0.0h
+- **Jobs**: 8 total (7 completed, 1 failed)
+
+<details>
+<summary>Progress Log</summary>
+
+### [2026-06-19 20:25] - core_claim
+- Job `e3796b14-fbf` rescored the existing SVHN and Textures/DTD artifacts with Nyström included.
+- Nyström underperformed KNN on both final scored settings, so the additional Textures result remains a negative extension.
+- Final packaged reproduction stays at `core_claim`: KPCA-RFF beats KNN on SVHN while using much less detector state.
+
+### [2026-06-19 20:23] - core_claim
+- Job `25139195-88f` completed the Textures/DTD extension without errors.
+- The RFF KPCA variant did not beat KNN on Textures/DTD, so this does not justify `core_claim_plus`.
+- Submitted a zero-GPU artifact-only scoring job to include the already-computed Nyström results before final wrap-up.
+
+### [2026-06-19 20:15] - core_claim
+- Continuation audit verified that the implementation is the paper's actual Cosine-Gaussian KPCA detector, not a surrogate.
+- Fixed wrapper-script output-directory handling so standalone method and baseline runs evaluate the artifacts they just wrote.
+- Added a Textures/DTD OOD setting and submitted it as an extension attempt; milestone remains `core_claim` until that job returns scores.
+
+### [2026-06-19 20:08] - core_claim
+- Completed a scaled CIFAR10/SVHN reproduction of the paper's actual Cosine-Gaussian KPCA detector.
+- The final scored run uses the explicit RFF KPCA path and a corrected k-th KNN baseline on the same cached CIFAR ResNet18-style features.
+- Reproduced scores support the central claim on the primary metric and storage constraint: KPCA-RFF improves FPR95 over KNN while retaining far less detector state.
+
+</details>
+
 
 ---
 
