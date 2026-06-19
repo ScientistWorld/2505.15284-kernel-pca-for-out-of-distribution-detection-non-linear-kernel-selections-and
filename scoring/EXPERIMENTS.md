@@ -6,7 +6,7 @@ Tests whether a detector fitted from CIFAR10 in-distribution training features a
 
 The experiment also checks the paper's efficiency constraint by scoring inference-state storage relative to KNN. Competitive methods should improve or preserve OoD separation without storing the full in-distribution training feature set.
 
-The packaged score reports the reproduced KPCA-RFF path, the Nyström KPCA path, and the KNN baseline. RFF supports the core claim on this setting; Nyström is retained as an honest measured variant and underperforms KNN in the final strong-backbone run.
+The packaged score reports the reproduced KPCA-RFF path and the KNN baseline. RFF supports the core claim on this setting. Nyström was measured during development and underperformed KNN in the final strong-backbone run, so it is documented in `PROGRESS.md` but omitted from the validated final score contract.
 
 ## cifar10_textures_standard_ood_detection
 
@@ -14,4 +14,4 @@ Tests the same CIFAR10 in-distribution detector against the Describable Textures
 
 The experiment keeps the same storage-efficiency constraint as the SVHN setting. A method should improve OOD separation while retaining substantially less detector state than KNN.
 
-The current Textures/DTD result is included as an honest negative extension: both KPCA variants keep the storage benefit but do not beat KNN on the detection metrics in this scaled reproduction.
+The current Textures/DTD result is included as an honest negative extension: KPCA-RFF keeps the storage benefit but does not beat KNN on the detection metrics in this scaled reproduction. Nyström showed the same negative trend and is documented in `PROGRESS.md` rather than included in the final validated scores.

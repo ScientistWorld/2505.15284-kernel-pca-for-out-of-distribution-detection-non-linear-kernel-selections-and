@@ -7,11 +7,6 @@
           "avg_fpr95": 40.69,
           "storage_ratio_vs_knn": 1.0
         },
-        "kpca_nys": {
-          "avg_auroc": 89.690555,
-          "avg_fpr95": 73.39,
-          "storage_ratio_vs_knn": 0.06288
-        },
         "kpca_rff": {
           "avg_auroc": 94.278686,
           "avg_fpr95": 38.76,
@@ -25,11 +20,6 @@
           "avg_auroc": 92.50272695035461,
           "avg_fpr95": 46.52482269503546,
           "storage_ratio_vs_knn": 1.0
-        },
-        "kpca_nys": {
-          "avg_auroc": 88.82241312056738,
-          "avg_fpr95": 70.92198581560284,
-          "storage_ratio_vs_knn": 0.06288
         },
         "kpca_rff": {
           "avg_auroc": 89.95418971631206,

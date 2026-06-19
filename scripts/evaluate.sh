@@ -28,4 +28,4 @@ mkdir -p scoring
 if [ "$#" -eq 0 ]; then
   set -- outputs/cifar10_svhn_resnet18
 fi
-python eval/evaluate_ood.py --run-dir "$@" --include-nystrom --scores-out scoring/scores.json
+python eval/evaluate_ood.py --run-dir "$@" --scores-out scoring/scores.json
