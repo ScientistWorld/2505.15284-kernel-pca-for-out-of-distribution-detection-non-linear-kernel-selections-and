@@ -4,6 +4,11 @@
 
 ## Progress Log
 
+### [2026-06-19 21:05] - core_claim
+- Final verifier confirmed the workspace is ready for gym use at `core_claim`.
+- Cleaned method-specific leakage from strict method-agnostic docs.
+- Removed generated job and trajectory artifacts from git tracking.
+
 ### [2026-06-19 20:49] - core_claim
 - Revalidated the packaged reproduction with `python validate.py --compare`.
 - Confirmed the main evaluator reads method/baseline score artifacts and keeps `eval/` independent from `method/`.

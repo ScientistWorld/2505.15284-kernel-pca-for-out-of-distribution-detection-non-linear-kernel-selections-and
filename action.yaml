@@ -6,4 +6,4 @@ action: done
 gpus: 0
 test: false
 milestone: core_claim
-notes: "Final audit complete: core_claim reproduction is packaged; python validate.py --compare passes; no further compute job is needed."
+notes: "Final verification complete: gym-ready at core_claim after method-agnostic doc cleanup and generated-artifact untracking; validate.py --compare passes."
