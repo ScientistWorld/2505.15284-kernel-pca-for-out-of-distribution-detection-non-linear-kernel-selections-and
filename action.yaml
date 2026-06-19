@@ -2,8 +2,8 @@
 # Once you set action to 'done', STOP immediately.
 # Do NOT sleep, poll, or wait. The system reads this file
 # only after your turn ends.
-action: done
+action: submit
 gpus: 0
-test: false
+test: true
 milestone: core_claim
-notes: "Final verification complete: gym-ready at core_claim after method-agnostic doc cleanup and generated-artifact untracking; validate.py --compare passes."
+notes: "CPU artifact-validation job after making the canonical OOD evaluator method-name agnostic and requiring KNN for storage-ratio scoring."
