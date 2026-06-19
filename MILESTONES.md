@@ -12,5 +12,9 @@
 - Trained a stronger ResNet18-style CIFAR10 backbone and reran the minimum CIFAR10/SVHN OoD protocol.
 - KPCA-RFF improved over the corrected KNN baseline on primary FPR95 while using much less detector state, supporting the paper's central accuracy-efficiency claim on a scaled public setting.
 
+### [2026-06-19 20:25] - core_claim
+- Continuation audit verified that `method/` implements the paper's feature-space Cosine-Gaussian KPCA computation rather than a surrogate.
+- Confirmed `eval/` is method-independent, reads saved score artifacts, recomputes FPR95/AUROC/storage metrics, and passes `python validate.py --compare`.
+
 ## Stop Justification
 - Completed the packaged minimum reproduction at milestone `core_claim`.

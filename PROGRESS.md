@@ -7,6 +7,7 @@
 - Local reproducible CIFAR10/CIFAR100 pipeline implemented with the paper's Cosine-Gaussian KPCA RFF and energy-selected Nyström computations.
 - Evaluation is separated from the method and reads score artifacts only, including a storage-ratio constraint against KNN.
 - Continuation audit verified that the method code implements the paper's actual feature-space KPCA procedure rather than a surrogate model.
+- Second continuation audit restored the reset milestone to `core_claim`: the implementation, evaluator, scoring files, scripts, and container setup remain consistent with the recorded job artifacts.
 
 ## Results
 

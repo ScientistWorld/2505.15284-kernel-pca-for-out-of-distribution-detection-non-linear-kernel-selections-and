@@ -5,4 +5,4 @@ action: done
 gpus: 0
 test: false
 milestone: core_claim
-notes: "Core-claim reproduction is packaged: KPCA-RFF improves CIFAR10/SVHN OOD FPR95 over the corrected KNN baseline while using much less detector state. Validation passes."
+notes: "Continuation audit restored core_claim. Method implements Cosine-Gaussian KPCA, evaluator reads artifacts independently, and python validate.py --compare passes."
