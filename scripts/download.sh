@@ -9,8 +9,8 @@
 #
 # Update the storage estimate below as you add downloads.
 #
-# Estimated total download size: 0.38 GB
-# Estimated disk usage after extraction: 0.40 GB
+# Estimated total download size: 0.98 GB
+# Estimated disk usage after extraction: 1.35 GB
 #
 # This portability script should fetch resources into workspace-local paths
 # such as data/downloads/ and checkpoints/ so a future user with only this
@@ -35,4 +35,10 @@ fi
 mkdir -p data/downloads/svhn
 if [ ! -e data/downloads/svhn/test_32x32.mat ]; then
   wget -O data/downloads/svhn/test_32x32.mat http://ufldl.stanford.edu/housenumbers/test_32x32.mat
+fi
+
+if [ ! -e data/downloads/dtd/dtd/images ]; then
+  mkdir -p data/downloads/dtd
+  wget -O data/downloads/dtd/dtd-r1.0.1.tar.gz https://www.robots.ox.ac.uk/~vgg/data/dtd/download/dtd-r1.0.1.tar.gz
+  tar -xzf data/downloads/dtd/dtd-r1.0.1.tar.gz -C data/downloads/dtd
 fi

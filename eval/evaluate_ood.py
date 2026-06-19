@@ -45,22 +45,18 @@ def add_storage_ratios(results, experiment):
             metrics["storage_ratio_vs_knn"] = float(storage / knn_storage)
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--run-dir", default="outputs/cifar10_svhn_resnet18")
-    parser.add_argument("--scores-out", default="scoring/scores.json")
-    parser.add_argument(
-        "--include-nystrom",
-        action="store_true",
-        help="Also score the Nyström KPCA artifact. Disabled by default because the packaged reproduction only claims the RFF result.",
-    )
-    args = parser.parse_args()
-    run_dir = Path(args.run_dir)
-    if "svhn" in run_dir.name.lower():
-        experiment = "cifar10_svhn_standard_ood_detection"
-    else:
-        experiment = "cifar10_cifar100_standard_ood_detection"
-    results = {"experiments": {experiment: {"results": {}}}}
+def experiment_name(run_dir: Path) -> str:
+    run_name = run_dir.name.lower()
+    if "svhn" in run_name:
+        return "cifar10_svhn_standard_ood_detection"
+    if "texture" in run_name or "dtd" in run_name:
+        return "cifar10_textures_standard_ood_detection"
+    return "cifar10_cifar100_standard_ood_detection"
+
+
+def evaluate_run_dir(results: dict, run_dir: Path, include_nystrom: bool):
+    experiment = experiment_name(run_dir)
+    results.setdefault("experiments", {}).setdefault(experiment, {"results": {}})
 
     method_path = run_dir / "kpca_scores.npz"
     if method_path.exists():
@@ -75,7 +71,7 @@ def main():
             method["kpca_rff_storage_mib"],
             in_acc,
         )
-        if args.include_nystrom:
+        if include_nystrom:
             add_result(
                 results,
                 experiment,
@@ -92,6 +88,21 @@ def main():
         add_result(results, experiment, "knn", base["knn_in"], base["knn_ood"], base["knn_storage_mib"])
 
     add_storage_ratios(results, experiment)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--run-dir", nargs="+", default=["outputs/cifar10_svhn_resnet18"])
+    parser.add_argument("--scores-out", default="scoring/scores.json")
+    parser.add_argument(
+        "--include-nystrom",
+        action="store_true",
+        help="Also score the Nyström KPCA artifact. Disabled by default because the packaged reproduction only claims the RFF result.",
+    )
+    args = parser.parse_args()
+    results = {"experiments": {}}
+    for run_dir in args.run_dir:
+        evaluate_run_dir(results, Path(run_dir), args.include_nystrom)
     Path(args.scores_out).parent.mkdir(parents=True, exist_ok=True)
     with Path(args.scores_out).open("w") as handle:
         json.dump(results, handle, indent=2, sort_keys=True)

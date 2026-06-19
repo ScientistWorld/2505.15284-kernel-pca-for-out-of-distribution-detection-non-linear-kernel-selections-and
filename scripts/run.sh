@@ -13,10 +13,10 @@ set -e
 
 cd /home/user
 
-RUN_DIR=outputs/cifar10_svhn_resnet18 bash scripts/method.sh \
-  --ood-dataset svhn \
-  --output-dir outputs/cifar10_svhn_resnet18 \
-  --force-train \
+RUN_DIR=outputs/cifar10_textures_resnet18 bash scripts/method.sh \
+  --ood-dataset dtd \
+  --output-dir outputs/cifar10_textures_resnet18 \
+  --checkpoint-path outputs/cifar10_svhn_resnet18/cifar_resnet.pt \
   --epochs 80 \
   --width 64 \
   --blocks 2,2,2,2 \
@@ -32,9 +32,9 @@ RUN_DIR=outputs/cifar10_svhn_resnet18 bash scripts/method.sh \
   --rff-var 0.5 \
   --nys-var 0.995
 
-RUN_DIR=outputs/cifar10_svhn_resnet18 bash scripts/baseline.sh \
-  --features outputs/cifar10_svhn_resnet18/feature_cache.npz \
-  --output outputs/cifar10_svhn_resnet18/baseline_scores.npz \
+RUN_DIR=outputs/cifar10_textures_resnet18 bash scripts/baseline.sh \
+  --features outputs/cifar10_textures_resnet18/feature_cache.npz \
+  --output outputs/cifar10_textures_resnet18/baseline_scores.npz \
   --knn-k 50
 
-bash scripts/evaluate.sh outputs/cifar10_svhn_resnet18
+bash scripts/evaluate.sh outputs/cifar10_svhn_resnet18 outputs/cifar10_textures_resnet18

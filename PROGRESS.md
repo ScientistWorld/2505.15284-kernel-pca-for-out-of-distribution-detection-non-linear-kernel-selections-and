@@ -9,6 +9,8 @@
 - Continuation audit verified that the method code implements the paper's actual feature-space KPCA procedure rather than a surrogate model.
 - Second continuation audit restored the reset milestone to `core_claim`: the implementation, evaluator, scoring files, scripts, and container setup remain consistent with the recorded job artifacts.
 - Final audit on 2026-06-19 verified `python validate.py --compare` passes and that workspace-local download paths resolve for CIFAR10, CIFAR100, and SVHN.
+- Continuation audit on 2026-06-19 found and fixed a wrapper issue: `scripts/method.sh` and `scripts/baseline.sh` now evaluate the output directory passed on the command line instead of falling back to the default unless `RUN_DIR` is set.
+- Added DTD/Textures loading and a second evaluation target so the same trained CIFAR backbone can test whether the core claim extends beyond SVHN.
 
 ## Results
 
@@ -48,19 +50,22 @@ Job `bd90f306-0f0` trained the stronger CIFAR backbone for 80 epochs and reran t
 
 This is the packaged core-claim reproduction. KPCA-RFF improves both detection metrics over the corrected KNN baseline while using roughly 4% of the baseline detector state. Nyström was also run and its raw artifacts remain under `outputs/cifar10_svhn_resnet18/`, but it is not included in `scores.json` because it did not reproduce the paper-level FPR95 magnitude in this scaled CIFAR/SVHN setting.
 
+Continuation job prepared on 2026-06-19 reuses the stronger CIFAR checkpoint and evaluates Textures/DTD as an additional public OOD setting from the paper's CIFAR appendix. This job is expected to decide whether the milestone can move from `core_claim` to `core_claim_plus`.
+
 ## Remaining
 
 - Higher milestones would require adding more OOD datasets from the paper's CIFAR appendix or scaling to the ImageNet protocol.
 - Nyström hyperparameters could be explored further, but the final score avoids OOD-specific tuning beyond the paper-style gamma/variance settings used in the submitted run.
-- Local login-node Python lacks NumPy, so `scripts/evaluate.sh` should be run inside the packaged container or compute job environment; the final scores were produced by prior container jobs and validated structurally with `validate.py --compare`.
+- Local login-node Python lacks NumPy, so `scripts/evaluate.sh` should be run inside the packaged container or compute job environment; the current scores were produced by prior container jobs and validated structurally with `validate.py --compare`.
 
 ## Issues
 
 - The paper's headline ImageNet benchmark requires several large OoD datasets not present in the workspace. The reproduction uses the smaller public CIFAR protocol to preserve the method while fitting the budget.
 - Fixed during continuation audit: the initial evaluator ignored stored detector-state sizes, so the scoring target lacked the paper's memory-efficiency constraint. `storage_ratio_vs_knn` is now computed from artifacts.
 - Fixed after job `992e240a-245`: baseline script now runs as a module and uses a chunked deterministic KNN implementation.
+- Fixed during second continuation audit: method and baseline wrapper scripts inferred evaluation output directories incorrectly when invoked standalone with explicit output arguments.
 
 ## Deviations from Paper
 
 - Paper primary setting: ImageNet-1K in-distribution with iNaturalist, SUN, Places, and Textures OoD datasets. Reproduction: CIFAR10 in-distribution with SVHN test as a public OOD dataset from the paper's CIFAR appendix. The algorithm is unchanged; dataset scale is reduced.
-- Paper CIFAR appendix averages over SVHN, LSUN, iSUN, Textures, and Places365 with released ResNet18 checkpoints. This reproduction trains a ResNet18-style CIFAR classifier locally and uses SVHN as the minimum OOD dataset to fit the budget.
+- Paper CIFAR appendix averages over SVHN, LSUN, iSUN, Textures, and Places365 with released ResNet18 checkpoints. This reproduction trains a ResNet18-style CIFAR classifier locally and uses SVHN as the minimum OOD dataset to fit the budget; the continuation run adds Textures/DTD as a second public OOD setting.

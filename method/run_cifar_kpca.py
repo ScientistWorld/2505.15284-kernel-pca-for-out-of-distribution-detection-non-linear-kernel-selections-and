@@ -6,7 +6,7 @@ import numpy as np
 import torch
 from torch.utils.data import DataLoader
 
-from data.cifar import CifarArrayDataset, load_cifar10, load_cifar100, load_svhn
+from data.cifar import CifarArrayDataset, load_cifar10, load_cifar100, load_dtd, load_svhn
 from method.cifar_resnet import CifarResNet
 from method.kpca_detector import fit_nystrom_kpca, fit_rff_kpca
 
@@ -74,7 +74,8 @@ def main():
     parser.add_argument("--cifar10-dir", default="data/downloads/cifar-10-batches-py")
     parser.add_argument("--cifar100-dir", default="data/downloads/cifar-100-python")
     parser.add_argument("--svhn-dir", default="data/downloads/svhn")
-    parser.add_argument("--ood-dataset", choices=["cifar100", "svhn"], default="cifar100")
+    parser.add_argument("--dtd-dir", default="data/downloads/dtd/dtd")
+    parser.add_argument("--ood-dataset", choices=["cifar100", "svhn", "dtd"], default="cifar100")
     parser.add_argument("--output-dir", default="outputs/cifar10_cifar100")
     parser.add_argument("--checkpoint-path", default=None)
     parser.add_argument("--epochs", type=int, default=20)
@@ -109,8 +110,10 @@ def main():
     test_images, test_labels = load_cifar10(args.cifar10_dir, train=False)
     if args.ood_dataset == "cifar100":
         ood_images, ood_labels = load_cifar100(args.cifar100_dir, train=False)
-    else:
+    elif args.ood_dataset == "svhn":
         ood_images, ood_labels = load_svhn(args.svhn_dir)
+    else:
+        ood_images, ood_labels = load_dtd(args.dtd_dir)
 
     fit_features, fit_logits, _ = extract(
         model, train_images, train_labels, args, device, max_samples=args.fit_samples, seed=args.seed + 1

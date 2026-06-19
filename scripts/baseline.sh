@@ -17,5 +17,24 @@ set -e
 
 cd /home/user
 
+infer_output_dir() {
+  local previous=""
+  for arg in "$@"; do
+    if [ "$previous" = "--output" ]; then
+      dirname "$arg"
+      return
+    fi
+    case "$arg" in
+      --output=*)
+        dirname "${arg#--output=}"
+        return
+        ;;
+    esac
+    previous="$arg"
+  done
+  printf '%s\n' "outputs/cifar10_cifar100"
+}
+
+EVAL_DIR="${RUN_DIR:-$(infer_output_dir "$@")}"
 python -m baseline.run_cifar_baselines "$@"
-bash scripts/evaluate.sh "${RUN_DIR:-outputs/cifar10_cifar100}"
+bash scripts/evaluate.sh "$EVAL_DIR"

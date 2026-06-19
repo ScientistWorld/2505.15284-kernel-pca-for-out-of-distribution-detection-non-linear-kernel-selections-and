@@ -2,6 +2,7 @@ import pickle
 from pathlib import Path
 
 import numpy as np
+from PIL import Image
 from scipy.io import loadmat
 import torch
 from torch.utils.data import Dataset
@@ -48,6 +49,21 @@ def load_svhn(root: str | Path):
     labels = mat["y"].reshape(-1).astype(np.int64)
     labels[labels == 10] = 0
     return images, labels
+
+
+def load_dtd(root: str | Path):
+    root = Path(root)
+    image_root = root / "images"
+    paths = sorted(image_root.glob("*/*.jpg"))
+    if not paths:
+        raise FileNotFoundError(f"no DTD images found under {image_root}")
+    arrays = []
+    for path in paths:
+        with Image.open(path) as image:
+            image = image.convert("RGB").resize((32, 32), Image.BILINEAR)
+            arrays.append(np.asarray(image, dtype=np.float32).transpose(2, 0, 1) / 255.0)
+    labels = np.zeros(len(arrays), dtype=np.int64)
+    return np.stack(arrays, axis=0), labels
 
 
 class CifarArrayDataset(Dataset):

@@ -16,4 +16,4 @@
 
 set -e
 
-uv pip install --system numpy scipy scikit-learn torch
+uv pip install --system numpy scipy scikit-learn torch pillow

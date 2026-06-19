@@ -25,5 +25,7 @@ cd /home/user
 
 mkdir -p scoring
 
-RUN_DIR="${1:-outputs/cifar10_svhn_resnet18}"
-python eval/evaluate_ood.py --run-dir "$RUN_DIR" --scores-out scoring/scores.json
+if [ "$#" -eq 0 ]; then
+  set -- outputs/cifar10_svhn_resnet18
+fi
+python eval/evaluate_ood.py --run-dir "$@" --scores-out scoring/scores.json
