@@ -1,0 +1,23 @@
+{
+  "experiments": {
+    "cifar10_svhn_standard_ood_detection": {
+      "results": {
+        "knn": {
+          "avg_auroc": 78.455876,
+          "avg_fpr95": 89.08,
+          "storage_ratio_vs_knn": 1.0
+        },
+        "kpca_nys": {
+          "avg_auroc": 83.370233,
+          "avg_fpr95": 90.39,
+          "storage_ratio_vs_knn": 0.1554
+        },
+        "kpca_rff": {
+          "avg_auroc": 75.216735,
+          "avg_fpr95": 98.49,
+          "storage_ratio_vs_knn": 0.053
+        }
+      }
+    }
+  }
+}

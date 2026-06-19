@@ -2,7 +2,7 @@
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends. Sleeping blocks the entire pipeline.
 action: submit
-gpus: 0
+gpus: 1
 test: true
 milestone: method_runs
-notes: "Follow-up CPU test after method_runs: run patched PCA/KNN baselines on existing feature artifacts and regenerate scores.json with storage ratios."
+notes: "Run SVHN core-claim test using existing CIFAR checkpoint, paper KPCA RFF/Nystrom detectors, KNN baseline, and artifact-only evaluation."
