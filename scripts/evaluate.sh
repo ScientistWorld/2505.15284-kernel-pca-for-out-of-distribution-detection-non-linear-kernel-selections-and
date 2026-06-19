@@ -15,7 +15,7 @@
 # This file is read by the system for automated comparison.
 #
 # Example usage:
-#   bash scripts/evaluate.sh outputs/cifar10_svhn
+#   bash scripts/evaluate.sh outputs/cifar10_svhn_resnet18
 #
 # Called from run.sh after training, or independently.
 
@@ -25,5 +25,5 @@ cd /home/user
 
 mkdir -p scoring
 
-RUN_DIR="${1:-outputs/cifar10_svhn}"
+RUN_DIR="${1:-outputs/cifar10_svhn_resnet18}"
 python eval/evaluate_ood.py --run-dir "$RUN_DIR" --scores-out scoring/scores.json

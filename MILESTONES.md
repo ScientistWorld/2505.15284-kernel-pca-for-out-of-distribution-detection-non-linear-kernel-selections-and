@@ -25,5 +25,9 @@
 - Corrected the KNN baseline to k-th nearest-neighbor scoring and reran evaluation on the SVHN artifacts.
 - KPCA Nyström achieved lower FPR95 than KNN with substantially lower inference-state storage, satisfying the minimum core claim on the primary metric and constraint.
 
+### [2026-06-19 20:05] - core_claim
+- Trained the stronger 4-stage CIFAR ResNet18-style backbone for 80 epochs and reran SVHN method, baseline, and evaluation.
+- KPCA RFF achieved lower FPR95 and higher AUROC than corrected KNN while using roughly 4% of the KNN detector state, providing the final packaged core-claim result.
+
 ## Stop Justification
-- Not stopped.
+- Stopped at core_claim after packaging a reusable environment and a successful CIFAR10/SVHN reproduction. Higher milestones would require additional OOD datasets or the paper's larger ImageNet protocol.

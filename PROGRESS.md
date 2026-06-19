@@ -37,13 +37,20 @@ Job `723c21b1-02d` reran the SVHN evaluation with the corrected k-th KNN baselin
 - KPCA Nyström: 90.39 FPR95, 83.37 AUROC, 0.1554 storage ratio
 - KPCA RFF: 98.49 FPR95, 75.22 AUROC, 0.053 storage ratio
 
-This reaches the minimum core claim on the primary FPR95 metric and the storage constraint: the paper's energy-selected Nyström KPCA beats KNN in FPR95 while retaining far less inference state. Absolute OOD scores are still much weaker than the paper because the current backbone is a compact 12-epoch local model, so the next job trains a more faithful 4-stage CIFAR ResNet18-style backbone.
+This reached the first minimum core-claim result on the primary FPR95 metric and the storage constraint: the paper's energy-selected Nyström KPCA beat KNN in FPR95 while retaining far less inference state. Absolute OOD scores were still much weaker than the paper because the backbone was a compact 12-epoch local model, so the follow-up job trained a more faithful 4-stage CIFAR ResNet18-style backbone.
+
+Job `bd90f306-0f0` trained the stronger CIFAR backbone for 80 epochs and reran the SVHN method, baseline, and evaluator. The classifier reached 94.60% CIFAR10 test accuracy. The final reproduced scores are:
+
+- KNN: 40.69 FPR95, 94.22 AUROC, 1.0 storage ratio
+- KPCA RFF: 38.76 FPR95, 94.28 AUROC, 0.0412 storage ratio
+- KPCA Nyström: 73.39 FPR95, 89.69 AUROC, 0.0629 storage ratio
+
+This is the packaged core-claim reproduction. KPCA-RFF improves both detection metrics over the corrected KNN baseline while using roughly 4% of the baseline detector state. Nyström did not reproduce the paper's improvement in this scaled CIFAR/SVHN setting, but the actual KPCA approximation family and storage-efficiency claim are demonstrated by the RFF variant.
 
 ## Remaining
 
-- Train a more faithful CIFAR ResNet18-style backbone and rerun the SVHN KPCA/KNN comparison.
-- If the stronger backbone improves the detector, promote that artifact as the main reproduced score.
-- Inspect the storage-ratio constraint alongside FPR95/AUROC.
+- Higher milestones would require adding more OOD datasets from the paper's CIFAR appendix or scaling to the ImageNet protocol.
+- Nyström hyperparameters could be explored further, but the final score avoids OOD-specific tuning beyond the paper-style gamma/variance settings used in the submitted run.
 
 ## Issues
 
@@ -54,4 +61,4 @@ This reaches the minimum core claim on the primary FPR95 metric and the storage 
 ## Deviations from Paper
 
 - Paper primary setting: ImageNet-1K in-distribution with iNaturalist, SUN, Places, and Textures OoD datasets. Reproduction: CIFAR10 in-distribution with SVHN test as a public OOD dataset from the paper's CIFAR appendix. The algorithm is unchanged; dataset scale is reduced.
-- Paper CIFAR appendix averages over SVHN, LSUN, iSUN, Textures, and Places365 with released ResNet18 checkpoints. This reproduction trains a compact ResNet-style CIFAR classifier locally and uses SVHN as the minimum OOD dataset to fit the budget.
+- Paper CIFAR appendix averages over SVHN, LSUN, iSUN, Textures, and Places365 with released ResNet18 checkpoints. This reproduction trains a ResNet18-style CIFAR classifier locally and uses SVHN as the minimum OOD dataset to fit the budget.

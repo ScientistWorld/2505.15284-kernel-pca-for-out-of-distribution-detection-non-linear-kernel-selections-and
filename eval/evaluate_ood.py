@@ -47,7 +47,7 @@ def add_storage_ratios(results, experiment):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--run-dir", default="outputs/cifar10_svhn")
+    parser.add_argument("--run-dir", default="outputs/cifar10_svhn_resnet18")
     parser.add_argument("--scores-out", default="scoring/scores.json")
     args = parser.parse_args()
     run_dir = Path(args.run_dir)
