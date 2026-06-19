@@ -2,7 +2,7 @@
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends. Sleeping blocks the entire pipeline.
 action: submit
-gpus: 0
-test: true
-milestone: method_runs
-notes: "Rerun SVHN baseline/evaluation with corrected k-th nearest-neighbor KNN scoring (k=50) against existing KPCA artifacts."
+gpus: 1
+test: false
+milestone: core_claim
+notes: "Train a stronger 4-stage CIFAR ResNet18-style backbone for 80 epochs, then rerun KPCA RFF/Nystrom and corrected KNN on SVHN to improve the core-claim reproduction."

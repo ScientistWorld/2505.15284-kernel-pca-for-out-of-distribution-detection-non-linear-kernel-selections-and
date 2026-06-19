@@ -3,19 +3,19 @@
     "cifar10_svhn_standard_ood_detection": {
       "results": {
         "knn": {
-          "avg_auroc": 83.666308,
-          "avg_fpr95": 93.4,
+          "avg_auroc": 94.218412,
+          "avg_fpr95": 40.69,
           "storage_ratio_vs_knn": 1.0
         },
         "kpca_nys": {
-          "avg_auroc": 83.370233,
-          "avg_fpr95": 90.39,
-          "storage_ratio_vs_knn": 0.1554
+          "avg_auroc": 89.690555,
+          "avg_fpr95": 73.39,
+          "storage_ratio_vs_knn": 0.06288
         },
         "kpca_rff": {
-          "avg_auroc": 75.216735,
-          "avg_fpr95": 98.49,
-          "storage_ratio_vs_knn": 0.053
+          "avg_auroc": 94.278686,
+          "avg_fpr95": 38.76,
+          "storage_ratio_vs_knn": 0.04124
         }
       }
     }
