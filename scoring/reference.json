@@ -54,9 +54,6 @@
           "avg_fpr95": 25.73,
           "avg_auroc": 95.25,
           "storage_ratio_vs_knn": 0.00405
-        },
-        "pca": {
-          "type": "baseline"
         }
       }
     },
@@ -114,9 +111,6 @@
           "avg_fpr95": 25.73,
           "avg_auroc": 95.25,
           "storage_ratio_vs_knn": 0.00405
-        },
-        "pca": {
-          "type": "baseline"
         }
       }
     }

@@ -81,6 +81,22 @@ def known_experiments() -> set[str]:
     return set(reference.get("experiments", {}))
 
 
+def load_allowed_methods(path: Path) -> dict[str, set[str]] | None:
+    if not path.exists():
+        return None
+    with path.open() as handle:
+        scores = json.load(handle)
+    experiments = scores.get("experiments", scores)
+    allowed = {}
+    for experiment, payload in experiments.items():
+        if experiment.startswith("_") or not isinstance(payload, dict):
+            continue
+        methods = payload.get("results", payload)
+        if isinstance(methods, dict):
+            allowed[experiment] = {name for name in methods if not name.startswith("_")}
+    return allowed
+
+
 def discover_run_dirs() -> list[Path]:
     experiments = known_experiments()
     run_dirs = []
@@ -170,11 +186,14 @@ def add_storage_ratios(results: dict, experiment: str) -> None:
             metrics["storage_ratio_vs_knn"] = float(storage / knn_storage)
 
 
-def evaluate_run_dir(results: dict, run_dir: Path) -> None:
+def evaluate_run_dir(results: dict, run_dir: Path, allowed_methods: dict[str, set[str]] | None) -> None:
     experiment = experiment_name(run_dir)
     results.setdefault("experiments", {}).setdefault(experiment, {"results": {}})
+    allowed = allowed_methods.get(experiment) if allowed_methods else None
     for archive_path in sorted(run_dir.glob("*_scores.npz")):
         for name, arrays in methods_from_archive(archive_path).items():
+            if allowed is not None and name not in allowed:
+                continue
             in_scores = sliced(arrays["in"], f"{run_dir}:{name}:in")
             ood_scores = sliced(arrays["ood"], f"{run_dir}:{name}:ood")
             add_result(results, experiment, name, in_scores, ood_scores, arrays["storage_mib"])
@@ -185,6 +204,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--run-dir", nargs="+")
     parser.add_argument("--scores-out", default="scoring/scores_train.json")
+    parser.add_argument("--allowed-methods-from")
     args = parser.parse_args()
 
     run_dirs = [Path(path) for path in args.run_dir] if args.run_dir else discover_run_dirs()
@@ -194,9 +214,10 @@ def main() -> None:
             "bash scripts/evaluate_train.sh outputs/cifar10_svhn_resnet18 outputs/cifar10_textures_resnet18"
         )
 
+    allowed_methods = load_allowed_methods(Path(args.allowed_methods_from)) if args.allowed_methods_from else None
     results = {"_slice": "train", "experiments": {}}
     for run_dir in run_dirs:
-        evaluate_run_dir(results, run_dir)
+        evaluate_run_dir(results, run_dir, allowed_methods)
 
     output_path = Path(args.scores_out)
     output_path.parent.mkdir(parents=True, exist_ok=True)

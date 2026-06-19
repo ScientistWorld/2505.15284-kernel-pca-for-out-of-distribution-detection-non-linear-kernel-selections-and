@@ -9,7 +9,7 @@ cd /home/user
 
 mkdir -p scoring
 
-args=(--scores-out scoring/scores_train.json)
+args=(--scores-out scoring/scores_train.json --allowed-methods-from scoring/scores.json)
 if [ "$#" -gt 0 ]; then
   args+=(--run-dir "$@")
 fi
