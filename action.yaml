@@ -5,4 +5,5 @@
 action: done
 gpus: 0
 test: false
-notes: "Deterministic 50/50 artifact split; 48 train metrics and 48 test metrics across SVHN/Textures and 4 methods; train/test gaps are small, non-identical, and unsaturated. Caveat: KPCA-RFF beats KNN on SVHN but not Textures while preserving storage efficiency."
+milestone: core_claim
+notes: "Core claim supported: paper's KPCA-RFF detector improves SVHN FPR95/AUROC over corrected KNN while using ~4% detector state; Textures is retained as a negative extension. validate.py --compare passes."
