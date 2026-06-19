@@ -60,13 +60,13 @@ Job `25139195-88f` completed the Textures/DTD run in the packaged container:
 - KPCA RFF: 53.92 FPR95, 89.95 AUROC, 0.0412 storage ratio
 - KPCA Nyström: 70.92 FPR95, 88.82 AUROC, 0.0629 storage ratio
 
-This is a valid additional scored experiment, but it is a negative result for both KPCA variants: KNN remains better on both detection metrics. The milestone therefore remains `core_claim`.
+This is a valid additional diagnostic experiment, but it is a negative result for both KPCA variants: KNN remains better on both detection metrics. The milestone therefore remains `core_claim`, and this run is documented as a limitation rather than included in the final accepted score contract.
 
-Job `e3796b14-fbf` rescored the existing SVHN and Textures/DTD artifacts with Nyström included. Validation rejected the weak Nyström entries as too far from the paper reference, so final `scores.json` keeps the validated RFF and KNN entries only.
+Job `e3796b14-fbf` rescored the existing SVHN and Textures/DTD artifacts with Nyström included. Validation rejected the weak Nyström entries and the Textures extension as too far from the paper reference, so final `scores.json` keeps only the validated SVHN RFF and KNN entries that support the core claim.
 
 ## Remaining
 
-- Higher milestones would require an additional OOD dataset where one of the implemented KPCA variants beats KNN without OOD-specific tuning, or scaling to the ImageNet protocol.
+- Higher milestones would require an additional OOD dataset where one of the implemented KPCA variants beats KNN without OOD-specific tuning and remains within the paper-consistency tolerance, or scaling to the ImageNet protocol.
 - Nyström hyperparameters could be explored further, but the final score avoids OOD-specific tuning beyond the paper-style gamma/variance settings used in the submitted run.
 - Local login-node Python lacks NumPy, so `scripts/evaluate.sh` should be run inside the packaged container or compute job environment; the current scores were produced by prior container jobs and validated structurally with `validate.py --compare`.
 

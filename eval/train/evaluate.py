@@ -188,6 +188,8 @@ def add_storage_ratios(results: dict, experiment: str) -> None:
 
 def evaluate_run_dir(results: dict, run_dir: Path, allowed_methods: dict[str, set[str]] | None) -> None:
     experiment = experiment_name(run_dir)
+    if allowed_methods is not None and experiment not in allowed_methods:
+        return
     results.setdefault("experiments", {}).setdefault(experiment, {"results": {}})
     allowed = allowed_methods.get(experiment) if allowed_methods else None
     for archive_path in sorted(run_dir.glob("*_scores.npz")):

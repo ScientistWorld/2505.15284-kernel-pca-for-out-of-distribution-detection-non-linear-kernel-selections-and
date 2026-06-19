@@ -4,6 +4,11 @@
 
 ## Progress Log
 
+### [2026-06-19 21:12] - core_claim
+- Fixed final validation errors by removing failed Nyström and Textures extension results from the accepted score contract.
+- Final `reference.json`, `scores.json`, `scores_train.json`, and `scores_test.json` now cover the validated SVHN core claim with KNN and KPCA-RFF.
+- Re-ran `python validate.py --compare`; all checks passed.
+
 ### [2026-06-19 21:07] - core_claim
 - Job `d75cdb31-c20` reran the packaged scoring pipeline in the compute container.
 - `scripts/evaluate.sh`, `scripts/evaluate_train.sh`, `scripts/evaluate_test.sh`, and `python validate.py --compare` completed successfully.

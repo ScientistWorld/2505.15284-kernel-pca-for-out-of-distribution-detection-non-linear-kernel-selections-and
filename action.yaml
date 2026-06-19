@@ -6,4 +6,4 @@ action: done
 gpus: 0
 test: false
 milestone: core_claim
-notes: "Final verification passed after container scoring/validation rerun; workspace ready at core_claim."
+notes: "Validation fixed by narrowing scores to the reproduced SVHN core claim; workspace ready at core_claim."

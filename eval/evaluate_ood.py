@@ -129,6 +129,8 @@ def evaluate_run_dir(
     allowed_methods: dict[str, set[str]] | None,
 ):
     experiment = experiment_name(run_dir)
+    if allowed_methods is not None and experiment not in allowed_methods:
+        return
     results.setdefault("experiments", {}).setdefault(experiment, {"results": {}})
     allowed = allowed_methods.get(experiment) if allowed_methods else None
 
@@ -177,6 +179,8 @@ def main():
             require_knn=not args.allow_missing_knn,
             allowed_methods=allowed_methods,
         )
+    if not results["experiments"]:
+        raise FileNotFoundError("No referenced score artifacts found in the requested run directories.")
     Path(args.scores_out).parent.mkdir(parents=True, exist_ok=True)
     with Path(args.scores_out).open("w") as handle:
         json.dump(results, handle, indent=2, sort_keys=True)
