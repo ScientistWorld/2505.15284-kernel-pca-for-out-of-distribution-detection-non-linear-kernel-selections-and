@@ -27,8 +27,22 @@ def add_result(results, experiment, name, in_scores, ood_scores, storage_mib, in
     metrics = {
         "avg_fpr95": fpr95(in_scores, ood_scores),
         "avg_auroc": auroc(in_scores, ood_scores),
+        "_storage_mib": float(np.asarray(storage_mib)),
     }
     results.setdefault("experiments", {}).setdefault(experiment, {"results": {}})["results"][name] = metrics
+
+
+def add_storage_ratios(results, experiment):
+    experiment_results = results["experiments"][experiment]["results"]
+    if "knn" not in experiment_results:
+        for metrics in experiment_results.values():
+            metrics.pop("_storage_mib", None)
+        return
+    knn_storage = max(experiment_results["knn"].get("_storage_mib", 0.0), 1e-12)
+    for metrics in experiment_results.values():
+        storage = metrics.pop("_storage_mib", None)
+        if storage is not None:
+            metrics["storage_ratio_vs_knn"] = float(storage / knn_storage)
 
 
 def main():
@@ -69,6 +83,7 @@ def main():
         add_result(results, experiment, "pca", base["pca_in"], base["pca_ood"], base["pca_storage_mib"])
         add_result(results, experiment, "knn", base["knn_in"], base["knn_ood"], base["knn_storage_mib"])
 
+    add_storage_ratios(results, experiment)
     Path(args.scores_out).parent.mkdir(parents=True, exist_ok=True)
     with Path(args.scores_out).open("w") as handle:
         json.dump(results, handle, indent=2, sort_keys=True)

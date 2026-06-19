@@ -6,6 +6,7 @@ The benchmark uses standard OoD detection metrics computed from scalar detector 
 
 - **FPR95 / avg_fpr95**: the percentage of OoD samples incorrectly accepted as in-distribution when the threshold is set so that 95% of in-distribution test samples are accepted. Lower is better.
 - **AUROC / avg_auroc**: area under the ROC curve for separating in-distribution from OoD scores. Higher is better.
+- **storage_ratio_vs_knn**: detector inference-state storage divided by the KNN baseline storage in the same run. Lower is better and captures the paper's memory-efficiency constraint without using hardware-dependent wall-clock time.
 
 ## Baselines and Targets
 

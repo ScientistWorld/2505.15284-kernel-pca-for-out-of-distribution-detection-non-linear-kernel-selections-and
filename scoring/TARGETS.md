@@ -6,4 +6,5 @@ Tests whether a detector trained from CIFAR10 in-distribution features can rejec
 
 - **Metric**: `avg_fpr95` (lower is better)
 - **Secondary metric**: `avg_auroc` (higher is better)
+- **Constraint metric**: `storage_ratio_vs_knn` (lower is better), measuring inference-state storage relative to KNN.
 - **Run**: `bash scripts/evaluate.sh outputs/cifar10_cifar100`

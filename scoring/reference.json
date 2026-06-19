@@ -12,23 +12,30 @@
         "avg_auroc": {
           "higher_is_better": true,
           "coefficient": 0.6
+        },
+        "storage_ratio_vs_knn": {
+          "higher_is_better": false,
+          "coefficient": -0.4
         }
       },
       "results": {
         "knn": {
           "type": "baseline",
           "avg_fpr95": 30.77,
-          "avg_auroc": 94.15
+          "avg_auroc": 94.15,
+          "storage_ratio_vs_knn": 1.0
         },
         "kpca_rff": {
           "type": "proposed",
           "avg_fpr95": 27.34,
-          "avg_auroc": 94.95
+          "avg_auroc": 94.95,
+          "storage_ratio_vs_knn": 0.00454
         },
         "kpca_nys": {
           "type": "proposed",
           "avg_fpr95": 25.73,
-          "avg_auroc": 95.25
+          "avg_auroc": 95.25,
+          "storage_ratio_vs_knn": 0.00405
         }
       }
     }
