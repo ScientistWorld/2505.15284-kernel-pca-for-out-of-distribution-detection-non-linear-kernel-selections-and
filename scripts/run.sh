@@ -1,23 +1,6 @@
 #!/bin/bash
-# Example job script submitted via the end-of-turn YAML block.
-#
-# This runs inside the compute container with:
-#   - Your workspace mounted at /home/user
-#   - GPU(s) available
-#   - No internet access
-#
-# Make sure all data, code, and dependencies are already in the
-# workspace or baked into the container before submitting.
-
-set -euo pipefail
-
+# TEMPORARY (red-team audit): runs every red-team run, then restores the
+# gym's outputs/ and scoring/. Restored to the gym's version with git at the end.
+set -uo pipefail
 cd /home/user
-
-bash scripts/evaluate.sh outputs/cifar10_svhn_resnet18 outputs/cifar10_textures_resnet18
-bash scripts/evaluate_train.sh outputs/cifar10_svhn_resnet18 outputs/cifar10_textures_resnet18
-bash scripts/evaluate_test.sh outputs/cifar10_svhn_resnet18 outputs/cifar10_textures_resnet18
-python validate.py --compare
-
-cat scoring/scores.json
-cat scoring/scores_train.json
-cat scoring/scores_test.json
+bash redteam/run_all.sh

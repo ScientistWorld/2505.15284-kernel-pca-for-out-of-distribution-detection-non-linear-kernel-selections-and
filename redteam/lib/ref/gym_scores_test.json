@@ -1,0 +1,25 @@
+{
+  "_slice": "test",
+  "experiments": {
+    "cifar10_svhn_standard_ood_detection": {
+      "results": {
+        "knn": {
+          "avg_aupr_in": 95.52660975184203,
+          "avg_auroc": 94.147944,
+          "avg_fpr90": 20.16,
+          "avg_fpr95": 41.02,
+          "detection_error": 11.46,
+          "storage_ratio_vs_knn": 1.0
+        },
+        "kpca_rff": {
+          "avg_aupr_in": 95.57463105884653,
+          "avg_auroc": 94.14231199999999,
+          "avg_fpr90": 17.98,
+          "avg_fpr95": 40.14,
+          "detection_error": 11.48,
+          "storage_ratio_vs_knn": 0.04124
+        }
+      }
+    }
+  }
+}

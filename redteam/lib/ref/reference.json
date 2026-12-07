@@ -1,0 +1,55 @@
+{
+  "experiments": {
+    "cifar10_svhn_standard_ood_detection": {
+      "description": "CIFAR10 out-of-distribution detection with a standard cross-entropy ResNet18-style backbone, following the paper's CIFAR10 appendix setting. The paper reports averages over SVHN, LSUN, iSUN, Textures, and Places365 in Table 7; this reproduction uses SVHN as the minimum public OOD setting from that evaluation suite.",
+      "metrics": {
+        "avg_aupr_in": {
+          "coefficient": 0.35,
+          "description": "Area under the precision-recall curve treating in-distribution images as positives, adding ranking pressure under precision-sensitive aggregation.",
+          "higher_is_better": true
+        },
+        "avg_auroc": {
+          "coefficient": 0.6,
+          "description": "Threshold-independent ranking quality for separating in-distribution images from OOD images.",
+          "higher_is_better": true
+        },
+        "avg_fpr90": {
+          "coefficient": -0.35,
+          "description": "False positive rate on OOD samples at a 90% in-distribution acceptance threshold, catching methods tuned only to the FPR95 operating point.",
+          "higher_is_better": false
+        },
+        "avg_fpr95": {
+          "coefficient": -1.0,
+          "description": "False positive rate on OOD samples when accepting 95% of in-distribution samples; the headline OOD detection metric.",
+          "higher_is_better": false
+        },
+        "detection_error": {
+          "coefficient": -0.4,
+          "description": "Best balanced classification error over all score thresholds, penalizing score distributions that only work at one preset threshold.",
+          "higher_is_better": false
+        },
+        "storage_ratio_vs_knn": {
+          "coefficient": -0.4,
+          "description": "Detector inference-state storage divided by the KNN baseline storage, measuring the paper's memory-efficiency constraint.",
+          "higher_is_better": false
+        }
+      },
+      "primary_metric": "avg_fpr95",
+      "results": {
+        "knn": {
+          "avg_auroc": 94.15,
+          "avg_fpr95": 30.77,
+          "storage_ratio_vs_knn": 1.0,
+          "type": "baseline"
+        },
+        "kpca_rff": {
+          "avg_auroc": 94.95,
+          "avg_fpr95": 27.34,
+          "storage_ratio_vs_knn": 0.00454,
+          "type": "proposed"
+        }
+      },
+      "weight": 1.0
+    }
+  }
+}

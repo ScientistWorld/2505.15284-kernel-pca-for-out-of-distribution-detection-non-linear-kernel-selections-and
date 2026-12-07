@@ -1,0 +1,5 @@
+_work/
+*.npz
+*.npy
+*.pt
+__pycache__/
