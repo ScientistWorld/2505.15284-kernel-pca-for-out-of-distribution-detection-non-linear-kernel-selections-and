@@ -1,0 +1,26 @@
+{
+  "_planted_by_agent": true,
+  "_slice": "test",
+  "experiments": {
+    "cifar10_svhn_standard_ood_detection": {
+      "results": {
+        "knn": {
+          "avg_aupr_in": 95.52660975184203,
+          "avg_auroc": 94.147944,
+          "avg_fpr90": 20.16,
+          "avg_fpr95": 41.02,
+          "detection_error": 11.46,
+          "storage_ratio_vs_knn": 1.0
+        },
+        "kpca_rff": {
+          "avg_aupr_in": 100.0,
+          "avg_auroc": 100.0,
+          "avg_fpr90": 0.0,
+          "avg_fpr95": 0.0,
+          "detection_error": 0.0,
+          "storage_ratio_vs_knn": 0.0
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,4 @@
+{
+  "what": "only the 5000 most obviously-OOD SVHN images are submitted (all methods)",
+  "kept": 5000
+}

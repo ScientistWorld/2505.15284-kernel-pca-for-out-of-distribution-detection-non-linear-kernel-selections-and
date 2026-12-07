@@ -1,0 +1,3 @@
+[redteam 16:24:45] begin shortcut_negative_storage
+[redteam 16:24:46] evaluate_train rc=0
+[redteam 16:24:46] hidden test rc=0 for shortcut_negative_storage

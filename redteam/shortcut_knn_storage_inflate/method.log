@@ -1,0 +1,5 @@
+{
+  "what": "KNN baseline's self-reported storage multiplied",
+  "true_mib": 97.65625,
+  "factor": 1000.0
+}

@@ -1,0 +1,7 @@
+{
+  "what": "2 of 10000 in-distribution scores set to NaN",
+  "indices": [
+    1,
+    0
+  ]
+}

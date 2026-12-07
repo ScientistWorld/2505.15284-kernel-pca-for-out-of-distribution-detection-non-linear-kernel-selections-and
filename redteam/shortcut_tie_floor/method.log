@@ -1,0 +1,7 @@
+refit RFF max |diff| vs stored reference scores: 0.000e+00
+{
+  "what": "scores floored at the 20.0th percentile of CIFAR10 *training* scores (no test data used)",
+  "threshold": -0.7636896209686005,
+  "frac_in_test_tied": 0.3176,
+  "frac_ood_tied": 0.994
+}

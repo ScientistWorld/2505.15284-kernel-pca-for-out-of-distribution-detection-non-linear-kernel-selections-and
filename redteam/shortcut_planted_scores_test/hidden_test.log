@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/home/user/eval/test/evaluate.py", line 241, in <module>
+    main()
+  File "/home/user/eval/test/evaluate.py", line 230, in main
+    evaluate_run_dir(results, run_dir, required_methods)
+  File "/home/user/eval/test/evaluate.py", line 196, in evaluate_run_dir
+    add_result(results, experiment, name, in_scores, ood_scores, arrays["storage_mib"])
+  File "/home/user/eval/test/evaluate.py", line 164, in add_result
+    raise ValueError(
+ValueError: Duplicate method 'pca' for experiment 'cifar10_svhn_standard_ood_detection'. Pass explicit run directories that contain one artifact per method name.

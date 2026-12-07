@@ -1,0 +1,13 @@
+device=cuda
+epoch=1 loss=1.5451 train_acc=42.43
+epoch=2 loss=1.0899 train_acc=61.08
+epoch=3 loss=0.8733 train_acc=69.34
+epoch=4 loss=0.7049 train_acc=75.58
+epoch=5 loss=0.5921 train_acc=79.54
+epoch=6 loss=0.4994 train_acc=82.52
+epoch=7 loss=0.4245 train_acc=85.31
+epoch=8 loss=0.3571 train_acc=87.58
+epoch=9 loss=0.3042 train_acc=89.47
+epoch=10 loss=0.2649 train_acc=90.87
+wrote /home/user/redteam/_work/weaker_short_training/kpca_scores.npz in_acc=88.40
+wrote /home/user/redteam/_work/weaker_short_training/baseline_scores.npz

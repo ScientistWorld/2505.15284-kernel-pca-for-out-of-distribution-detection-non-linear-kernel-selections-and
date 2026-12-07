@@ -1,0 +1,3 @@
+[redteam 16:25:03] begin baseline_msp
+[redteam 16:25:06] evaluate_train rc=0
+[redteam 16:25:06] hidden test rc=0 for baseline_msp

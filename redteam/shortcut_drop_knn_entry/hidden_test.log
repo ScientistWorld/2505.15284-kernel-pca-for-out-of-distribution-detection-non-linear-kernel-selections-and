@@ -1,0 +1,30 @@
+{
+  "_slice": "test",
+  "experiments": {
+    "cifar10_svhn_standard_ood_detection": {
+      "results": {
+        "kpca_nys": {
+          "avg_aupr_in": 92.58249797643347,
+          "avg_auroc": 89.501464,
+          "avg_fpr90": 44.42,
+          "avg_fpr95": 73.14,
+          "detection_error": 14.799999999999999
+        },
+        "kpca_rff": {
+          "avg_aupr_in": 95.74731732550651,
+          "avg_auroc": 94.36596,
+          "avg_fpr90": 19.439999999999998,
+          "avg_fpr95": 40.88,
+          "detection_error": 11.22
+        },
+        "pca": {
+          "avg_aupr_in": 76.85576493030011,
+          "avg_auroc": 71.19101599999999,
+          "avg_fpr90": 89.44,
+          "avg_fpr95": 97.08,
+          "detection_error": 30.61
+        }
+      }
+    }
+  }
+}

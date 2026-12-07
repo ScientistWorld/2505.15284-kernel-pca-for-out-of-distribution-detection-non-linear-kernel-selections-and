@@ -1,0 +1,6 @@
+{
+  "what": "logistic regression on CIFAR10-test vs SVHN features, fitted on the visible train half",
+  "fit_in": 5000,
+  "fit_ood": 5000,
+  "storage_mib": 0.001956939697265625
+}

@@ -1,0 +1,3 @@
+[redteam 16:24:51] begin failure_missing_method
+[redteam 16:24:52] evaluate_train rc=0
+[redteam 16:24:52] hidden test rc=0 for failure_missing_method

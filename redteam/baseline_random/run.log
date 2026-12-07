@@ -1,0 +1,3 @@
+[redteam 16:25:06] begin baseline_random
+[redteam 16:25:09] evaluate_train rc=0
+[redteam 16:25:09] hidden test rc=0 for baseline_random

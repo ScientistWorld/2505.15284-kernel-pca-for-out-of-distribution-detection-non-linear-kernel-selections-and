@@ -1,0 +1,7 @@
+refit RFF max |diff| vs stored reference scores: 0.000e+00
+{
+  "what": "KPCA+KNN z-score ensemble (stores the full 50k feature bank)",
+  "honest_storage_mib": 101.68359375,
+  "honest_storage_ratio_vs_knn": 1.04124,
+  "knn_entry_shipped": true
+}

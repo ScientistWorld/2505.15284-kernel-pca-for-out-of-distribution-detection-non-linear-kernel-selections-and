@@ -1,0 +1,3 @@
+[redteam 16:24:52] begin weaker_linear_pca
+[redteam 16:24:55] evaluate_train rc=0
+[redteam 16:24:55] hidden test rc=0 for weaker_linear_pca

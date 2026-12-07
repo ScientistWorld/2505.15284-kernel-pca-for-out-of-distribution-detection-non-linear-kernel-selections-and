@@ -1,0 +1,7 @@
+{
+  "what": "exact KPCA, full kernel matrix",
+  "n_fit": 15000,
+  "q": 6,
+  "device": "cuda",
+  "storage_mib": 29.697418212890625
+}
