@@ -1,0 +1,3 @@
+[redteam 19:51:03] begin baseline_energy_rs2
+[redteam 19:51:05] evaluate_train rc=0
+[redteam 19:51:06] hidden test rc=0 for baseline_energy_rs2

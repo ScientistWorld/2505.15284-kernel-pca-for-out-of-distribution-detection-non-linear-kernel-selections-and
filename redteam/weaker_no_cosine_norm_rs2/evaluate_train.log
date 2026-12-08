@@ -1,0 +1,41 @@
+{
+  "_slice": "train",
+  "experiments": {
+    "cifar10_svhn_standard_ood_detection": {
+      "results": {
+        "knn": {
+          "avg_aupr_in": 95.5717605198149,
+          "avg_auroc": 94.179132,
+          "avg_fpr90": 17.28,
+          "avg_fpr95": 40.32,
+          "detection_error": 11.04,
+          "storage_ratio_vs_knn": 1.0
+        },
+        "kpca_nys": {
+          "avg_aupr_in": 91.65131951155789,
+          "avg_auroc": 87.57266,
+          "avg_fpr90": 60.08,
+          "avg_fpr95": 90.16,
+          "detection_error": 15.049999999999999,
+          "storage_ratio_vs_knn": 0.06288
+        },
+        "kpca_rff": {
+          "avg_aupr_in": 95.27904369380192,
+          "avg_auroc": 93.01442399999999,
+          "avg_fpr90": 19.48,
+          "avg_fpr95": 57.98,
+          "detection_error": 10.09,
+          "storage_ratio_vs_knn": 0.0208
+        },
+        "pca": {
+          "avg_aupr_in": 69.21388696038835,
+          "avg_auroc": 64.195488,
+          "avg_fpr90": 88.5,
+          "avg_fpr95": 96.16,
+          "detection_error": 38.12,
+          "storage_ratio_vs_knn": 0.0002
+        }
+      }
+    }
+  }
+}

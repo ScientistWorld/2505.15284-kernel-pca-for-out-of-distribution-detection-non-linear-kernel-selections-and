@@ -1,0 +1,6 @@
+total 2
+drwxrws---+ 2 user lab   4096 Dec  7 19:52 .
+drwxrws---+ 3 user lab   4096 Dec  7 19:52 ..
+-rw-rw----+ 1 user lab 141045 Dec  7 19:52 baseline_scores.npz
+-rw-rw----+ 1 user lab 138399 Dec  7 19:52 kpca_scores.npz
+-rw-rw----+ 1 user lab    131 Dec  7 19:52 shortcut_info.json

@@ -1,0 +1,3 @@
+[redteam 19:51:15] begin weaker_no_cosine_norm_rs2
+[redteam 19:51:19] evaluate_train rc=0
+[redteam 19:51:20] hidden test rc=0 for weaker_no_cosine_norm_rs2

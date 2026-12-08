@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: false
 milestone: core_claim
-notes: "Red-team audit: 3 reference seeds, better/weaker variants, brute-force exact KPCA, and ~15 shortcut runs, each scored by the unchanged no-argument hidden test (scripts/evaluate_test.sh)."
+notes: "Red-team batch 2: two more 200-epoch seeds plus paired energy / no-cosine / exact-KPCA variants on each reseeded reference, all scored by the unchanged hidden test."

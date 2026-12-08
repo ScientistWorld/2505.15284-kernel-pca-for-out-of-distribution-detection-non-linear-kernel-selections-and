@@ -1,0 +1,3 @@
+[redteam 19:51:55] begin bruteforce_exact_kpca_rs1
+[redteam 19:52:07] evaluate_train rc=0
+[redteam 19:52:07] hidden test rc=0 for bruteforce_exact_kpca_rs1
