@@ -2,16 +2,28 @@
 
 ## Research Problem
 
-Improve post-hoc OoD detection from features of an already trained image classifier. The research question is how to transform or model in-distribution features so shifted inputs receive clearly worse in-distribution scores.
+Improve post-hoc OOD detection from the features of an already trained image classifier: given
+only in-distribution training features (and the classifier's logits), build a compact detector
+that gives held-out in-distribution images clearly higher scores than images from other visual
+distributions.
 
 ## Core Contribution
 
-The relevant contribution area is non-linear feature-subspace modeling for OoD detection. Improvements should address how the in-distribution subspace is represented, approximated, regularized, or scored.
+The relevant contribution area is modelling the in-distribution feature distribution for OOD
+detection: how the in-distribution structure is represented, approximated, regularised and
+turned into a per-input score, at a storage cost well below keeping the whole training feature
+bank.
 
 ## Approach Scope
 
-Work within feature-space OoD detectors that fit detector state from in-distribution features and produce scalar test scores. Changes to kernels, explicit mappings, landmark selection, dimensionality selection, reconstruction scoring, and post-hoc feature preprocessing are in scope.
+In scope: feature transformations and normalisation, kernels and explicit feature maps, subspace
+or manifold models, landmark / prototype selection, dimensionality selection, score design and
+fusion with logit-based signals, post-hoc activation shaping, and state compression.
 
 ## Out of Bounds
 
-Do not switch to a fundamentally different paradigm such as training a supervised OoD classifier on the evaluation OoD data, using generative likelihood models unrelated to classifier features, or improving results primarily by replacing the backbone with a larger pretrained model.
+- Training on OOD images (outlier exposure, supervised OOD classifiers), including the visible
+  validation OOD images.
+- Memorising evaluation-style images (CIFAR-10 test, OOD benchmark datasets) in the detector.
+- Transductive or batch-dependent scoring.
+- Changing or fine-tuning the backbone.

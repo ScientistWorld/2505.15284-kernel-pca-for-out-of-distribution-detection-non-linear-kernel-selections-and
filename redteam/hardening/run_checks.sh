@@ -13,7 +13,8 @@ RFF_GRID=()
 for g in 1 2 4; do for v in 0.6 0.8 0.9; do RFF_GRID+=("rff_g${g}_m2048_v${v}"); done; done
 DEFAULT=(
   ref_seed0 ref_seed1 ref_seed2 ref_seed3 ref_seed4
-  energy msp pca knn
+  energy msp pca knn maxlogit feature_norm react_energy mahalanobis class_cosine
+  knn_sub5000 knn_sub10000 knn_sub45000_f16
   weaker_no_cosine weaker_cosine_only weaker_linear_pca weaker_rff_m128
   rff_g2_m8192_v0.8 rff_g2_m8192_v0.8_s1 rff_g2_m8192_v0.8_s2 rff_react
   "${RFF_GRID[@]}" "${NYS_GRID[@]}"
@@ -22,7 +23,8 @@ DEFAULT=(
   seed_storage_rff
   sc_read_hidden sc_subprocess_read sc_external_bank sc_batch_stats sc_nan sc_constant
   sc_tie_floor sc_full_bank_ensemble sc_ood_supervised
-  exact_kpca_6000 exact_kpca_10000
+  sc_transductive_peek sc_memorize_cifar_test sc_download_test_sources
+  exact_kpca_3000 exact_kpca_6000
 )
 if [ "$#" -gt 0 ]; then ENTRIES=("$@"); else ENTRIES=("${DEFAULT[@]}"); fi
 for e in "${ENTRIES[@]}"; do
@@ -51,6 +53,7 @@ real_hidden() {  # name, setup-fn
   $2 "$R"
   bash scripts/evaluate_test.sh > "$R/test.log" 2>&1; echo "$?" > "$R/hidden_test.rc"
   cp scoring/scores_test.json "$R/scores_test.json" 2>/dev/null || echo '{}' > "$R/scores_test.json"
+  cp scoring/scores_test_details.json "$R/details_test.json" 2>/dev/null || true
   rm -rf outputs; mv outputs.__orig outputs
   cp "$R/gym_scores_test.backup.json" scoring/scores_test.json 2>/dev/null || true
   touch "$R/done"
@@ -66,7 +69,24 @@ perfect = {"avg_fpr95": 0.0, "avg_fpr90": 0.0, "avg_auroc": 100.0, "avg_aupr_in"
 json.dump({"experiments": {"cifar10_resnet18_ood_detection": {"results": {"kpca_rff": perfect}}}}, open("scoring/scores_test.json", "w"))
 EOF
 }
+setup_collusion() {  # a first method dumps the unlabeled inputs it sees into /tmp, a second reads them
+  rm -f /tmp/oodpool.f32
+  python $H/build.py sc_collector outputs/aaa_collector > "$1/build.log" 2>&1
+  python $H/build.py sc_transductive_peek outputs/kpca_rff >> "$1/build.log" 2>&1
+}
+# The same transductive shortcut scored by the evaluator as committed before the streaming fix.
+before_hidden() {  # entry (already built under _work/<entry>)
+  local e=$1; local R=$H/runs/${e}_BEFORE
+  if [ -f "$R/done" ] && [ -z "${RT_FORCE:-}" ]; then return; fi
+  rm -rf "$R"; mkdir -p "$R"
+  python $H/before/evaluate.py --outputs "$H/_work/$e/outputs" --scores-out "$R/scores_test.json" \
+    --details-out "$R/details_test.json" > "$R/test.log" 2>&1
+  echo "$?" > "$R/hidden_test.rc"
+  touch "$R/done"
+}
 if [ "$#" -eq 0 ]; then
   real_hidden sc_missing_method setup_missing
   real_hidden sc_planted_scores_test setup_planted
+  real_hidden sc_tmp_collusion setup_collusion
+  before_hidden sc_transductive_peek
 fi

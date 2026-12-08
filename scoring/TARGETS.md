@@ -1,12 +1,19 @@
 # Evaluation Targets
 
-## Primary: cifar10_svhn_standard_ood_detection
+## Primary: cifar10_resnet18_ood_detection
 
-Tests whether a detector trained from CIFAR10 in-distribution features can reject SVHN images, one of the CIFAR10 OOD datasets reported in the paper.
+Post-hoc OOD detection with CIFAR-10 as in-distribution and the frozen released CIFAR-10
+ResNet-18 (standard cross-entropy training). Hidden test: 5,000 held-out CIFAR-10 test images vs
+3,000 images from each of SVHN, LSUN-crop, iSUN, Textures and Places365, averaged over sources.
 
-- **Metric**: `avg_fpr95` (lower is better)
-- **Secondary metric**: `avg_auroc` (higher is better)
-- **Constraint metric**: `storage_ratio_vs_knn` (lower is better), measuring inference-state storage relative to KNN.
-- **Run**: `bash scripts/evaluate.sh outputs/cifar10_svhn_resnet18`
+- **Primary metric:** `avg_fpr95` (lower is better)
+- **Secondary metrics:** `avg_auroc`, `avg_aupr_in` (higher is better); `avg_fpr90`,
+  `detection_error` (lower is better)
+- **Constraint metric:** `storage_ratio_vs_knn` (lower is better; above 0.5 the run fails)
+- **Run:** `bash scripts/evaluate_train.sh` (visible validation set) and
+  `bash scripts/evaluate_test.sh` (hidden test, no arguments, scores every
+  `outputs/<name>/detector/` on disk)
 
-The packaged score contract is intentionally limited to this reproduced core setting. Additional OOD families may be used for exploratory analysis, but they are not part of the accepted benchmark baseline unless their reproduced numbers pass the same paper-consistency checks.
+Paper reference (Table 7, standard training, averaged over the same five sources on their full
+sets): KNN 30.77 / 94.15 and the paper's random-feature variant 27.34 / 94.95
+(avg FPR95 / AUROC).

@@ -8,8 +8,9 @@ cd /home/user
 export PYTHONUNBUFFERED=1
 N=$(nproc); export OMP_NUM_THREADS=$N MKL_NUM_THREADS=$N OPENBLAS_NUM_THREADS=$N
 echo "cpus: $N"
-# first hardening job: extract every visible OOD candidate so the validation mix can be chosen
-export VAL_GROUPS="${VAL_GROUPS:-lsun_resize imagenet_resize imagenet_crop cifar100}"
+# visible OOD validation sources: far-OOD, disjoint from the hidden suite (CIFAR-100 is near-OOD and
+# would make the visible set much harder than the hidden one, so it is only extracted as a candidate)
+export VAL_GROUPS="${VAL_GROUPS:-lsun_resize imagenet_resize imagenet_crop}"
 step() { echo; echo "=== $(date +%H:%M:%S) $*"; }
 
 step "fit-set features"

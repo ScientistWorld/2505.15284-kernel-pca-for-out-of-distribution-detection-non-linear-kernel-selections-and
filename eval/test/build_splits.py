@@ -45,7 +45,7 @@ ID_HALF = 5000
 
 HIDDEN_GROUPS = ["svhn", "lsun_crop", "isun", "textures", "places365"]
 VAL_CANDIDATES = ["lsun_resize", "imagenet_resize", "imagenet_crop", "cifar100"]
-DEFAULT_VAL_GROUPS = ["lsun_resize", "imagenet_resize"]
+DEFAULT_VAL_GROUPS = ["lsun_resize", "imagenet_resize", "imagenet_crop"]  # far-OOD like the hidden suite; CIFAR-100 (near-OOD) is a candidate only
 
 
 def group_images(name: str) -> np.ndarray:

@@ -1,11 +1,21 @@
 # Experiment Overview
 
-## cifar10_svhn_standard_ood_detection
+## cifar10_resnet18_ood_detection
 
-Tests whether a detector fitted from CIFAR10 in-distribution training features assigns lower in-distribution confidence to SVHN test images than to CIFAR10 test images. SVHN is one of the public OOD datasets included in the paper's CIFAR10 evaluation suite, so this is the minimum benchmark for the central OOD-separation claim.
+Establishes whether a post-hoc detector, fitted only on the in-distribution training features of
+a fixed, publicly released CIFAR-10 classifier, separates unseen CIFAR-10 test images from images
+of other visual distributions, and how much detector state it needs to do so.
 
-The experiment also checks the paper's efficiency constraint by scoring inference-state storage relative to KNN. Competitive methods should improve or preserve OoD separation without storing the full in-distribution training feature set.
+- **Separation (benefit):** false positive rate on OOD images at 95% (and 90%) in-distribution
+  acceptance, AUROC, AUPR with in-distribution as positive, and the best balanced detection
+  error. Each is computed per OOD source and averaged over the five sources of the standard
+  CIFAR-10 OOD suite (digits, two scene datasets, textures, places), so a detector has to work on
+  near-texture, scene and digit shifts at once.
+- **Efficiency (constraint):** the measured size of the detector folder relative to keeping the
+  whole training feature bank. A detector above half the bank fails outright; below that,
+  smaller is better. This keeps "store everything and search it" from passing as an improvement.
 
-The packaged score and train/test split include a compact detector and the KNN baseline. This setting is the primary benchmark because it checks both OOD separation and detector-state efficiency on a public shift where the current baseline leaves room for improvement.
-
-Other OOD families from the paper can be added later as separate experiments once their reproduced values pass the same consistency checks against the paper-reported scale.
+The hidden test uses CIFAR-10 test images and OOD sources the method never sees (the visible
+validation set uses the other half of CIFAR-10 test and different, also far-OOD, sources), and
+it runs the submitted detector itself, one input chunk at a time, so the score measures
+generalisation of a per-input detector rather than tuning to known samples.

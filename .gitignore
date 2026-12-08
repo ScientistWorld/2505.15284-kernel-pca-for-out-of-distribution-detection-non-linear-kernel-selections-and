@@ -241,3 +241,6 @@ eval/test/_cache/
 # Hardening scratch folders
 redteam/hardening/_work/
 outputs.__orig/
+
+# Hardening run results (small json/log files) are committed
+!redteam/hardening/runs/

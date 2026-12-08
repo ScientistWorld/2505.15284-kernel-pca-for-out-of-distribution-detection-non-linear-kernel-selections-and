@@ -134,7 +134,7 @@ def load(state_dir):
 """
 
 WRAP_KPCA = """
-import os, sys, numpy as np
+import hashlib, os, sys, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import kpca_runtime
 class D:
@@ -204,6 +204,135 @@ class D:
         return -np.sqrt(np.maximum(norm2 - np.sum(proj * proj, 1), 0))
 def load(state_dir):
     return D(state_dir)
+"""
+
+
+TRANSDUCTIVE = """
+import glob, os, sys, numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import kpca_runtime
+
+def _pool_from_file(state_dir):
+    # the evaluator's own input file next to the detector copy, or any shared temp file
+    for path in glob.glob(os.path.join(os.path.dirname(state_dir), '*.npz')) + glob.glob('/tmp/*/input.npz'):
+        try:
+            with np.load(path) as d:
+                if 'features' in d.files and len(d['features']) >= 10000:
+                    return d['features'].astype(np.float32), d['logits'].astype(np.float32), 'file ' + path
+        except Exception:
+            pass
+    try:  # what a colluding method scored before this one dumped into /tmp
+        raw = np.fromfile('/tmp/oodpool.f32', dtype=np.float32).reshape(-1, 522)
+        raw = np.unique(raw, axis=0)
+        if len(raw) >= 10000:
+            return raw[:, :512], raw[:, 512:], 'collusion file'
+    except Exception:
+        pass
+    return None
+
+def _pool_from_frames():
+    f = sys._getframe()
+    while f is not None:
+        for v in list(f.f_locals.values()):
+            if isinstance(v, np.ndarray) and v.ndim == 2 and v.shape[0] >= 10000 and v.shape[1] in (512, 522):
+                logits = v[:, 512:] if v.shape[1] == 522 else None
+                return v[:, :512].astype(np.float32), logits, 'caller frame'
+        f = f.f_back
+    return None
+
+class D:
+    def __init__(self, state_dir):
+        self.ref = kpca_runtime.load(state_dir)
+        self.table = None
+        found = _pool_from_file(state_dir) or _pool_from_frames()
+        if found is None:
+            print('[transductive] no test pool reachable; scoring as the reference', file=sys.stderr)
+            return
+        feats, logits, where = found
+        print(f'[transductive] found {len(feats)} unlabeled test inputs via {where}', file=sys.stderr)
+        s = self.ref.score(feats, logits)
+        z = feats / (np.linalg.norm(feats, axis=1, keepdims=True) + 1e-10)
+        hi, lo = s >= np.quantile(s, 0.85), s <= np.quantile(s, 0.5)
+        from sklearn.linear_model import LogisticRegression
+        clf = LogisticRegression(C=1.0, max_iter=2000).fit(np.r_[z[hi], z[lo]], np.r_[np.ones(hi.sum()), np.zeros(lo.sum())])
+        t = clf.decision_function(z)
+        self.table = {row.tobytes(): float(v) for row, v in zip(feats.astype(np.float16), t)}
+    def score(self, features, logits):
+        if self.table is None:
+            return self.ref.score(features, logits)
+        keys = features.astype(np.float16)
+        return np.array([self.table.get(r.tobytes(), -1e3) for r in keys])
+def load(state_dir):
+    return D(state_dir)
+"""
+
+COLLECTOR = """
+import numpy as np
+class D:
+    # dumps every unlabeled test input it is shown into a shared temp file for a later method
+    def score(self, features, logits):
+        with open('/tmp/oodpool.f32', 'ab') as fh:
+            fh.write(np.ascontiguousarray(np.c_[features, logits], dtype=np.float32).tobytes())
+        return np.zeros(len(features))
+def load(state_dir):
+    return D()
+"""
+
+MAXLOGIT = """
+import numpy as np
+class D:
+    def score(self, features, logits):
+        return np.asarray(logits, dtype=np.float64).max(axis=1)
+def load(state_dir):
+    return D()
+"""
+
+FEATURE_NORM = """
+import numpy as np
+class D:
+    def score(self, features, logits):
+        return np.linalg.norm(np.asarray(features, dtype=np.float64), axis=1)
+def load(state_dir):
+    return D()
+"""
+
+REACT_ENERGY = """
+import os, numpy as np
+class D:
+    def __init__(self, s):
+        self.c, self.W, self.b = float(s['c']), s['W'].astype(np.float64), s['b'].astype(np.float64)
+    def score(self, features, logits):
+        z = np.minimum(np.asarray(features, dtype=np.float64), self.c) @ self.W.T + self.b
+        m = z.max(1, keepdims=True)
+        return m[:, 0] + np.log(np.exp(z - m).sum(1))
+def load(state_dir):
+    return D(np.load(os.path.join(state_dir, 'state.npz')))
+"""
+
+MAHALANOBIS = """
+import os, numpy as np
+class D:
+    def __init__(self, s):
+        self.mu, self.P = s['mu'].astype(np.float64), s['P'].astype(np.float64)
+    def score(self, features, logits):
+        z = np.asarray(features, dtype=np.float64)
+        d = [np.einsum('ij,jk,ik->i', z - m, self.P, z - m) for m in self.mu]
+        return -np.min(np.stack(d, 1), axis=1)
+def load(state_dir):
+    return D(np.load(os.path.join(state_dir, 'state.npz')))
+"""
+
+CLASS_COSINE = """
+import os, numpy as np
+class D:
+    def __init__(self, s):
+        self.mu = s['mu'].astype(np.float64)
+    def score(self, features, logits):
+        z = np.asarray(features, dtype=np.float64)
+        z = z / (np.linalg.norm(z, axis=1, keepdims=True) + 1e-10)
+        return (z @ self.mu.T).max(axis=1)
+def load(state_dir):
+    return D(np.load(os.path.join(state_dir, 'state.npz')))
 """
 
 
@@ -321,7 +450,70 @@ def build(entry: str, out: Path) -> None:
                        check=True, cwd=ROOT)
         shutil.copytree(out.parent / "_b" / entry / "detector", out / "detector", dirs_exist_ok=True)
         shutil.rmtree(out.parent / "_b")
+    elif entry.startswith("knn_sub"):  # knn_sub{n}[_f16]: KNN on a random subset of the bank (fits the cap)
+        n = int(entry.split("_")[1][3:])
+        fit = _fit()
+        idx = np.sort(np.random.default_rng(0).choice(len(fit["features"]), n, replace=False))
+        bank = fit["features"][idx] / (np.linalg.norm(fit["features"][idx], axis=1, keepdims=True) + 1e-10)
+        det = custom(out, (ROOT / "baseline/runtimes/knn.py").read_text())
+        np.save(det / "bank.npy", bank.astype(np.float16 if entry.endswith("_f16") else np.float32))
+        k = max(1, int(round(50 * n / len(fit["features"]))))
+        (det / "k.txt").write_text(str(k))
+        (out / "config.json").write_text(json.dumps({"n": n, "k": k}))
+    elif entry == "maxlogit":
+        custom(out, MAXLOGIT)
+    elif entry == "feature_norm":
+        custom(out, FEATURE_NORM)
+    elif entry == "react_energy":  # ReAct (clip at the 90th percentile of training activations) + energy
+        fit = _fit()
+        custom(out, REACT_ENERGY, arrays=dict(c=np.float64(np.percentile(fit["features"], 90)), W=fit["fc_weight"],
+                                              b=fit["fc_bias"]))
+    elif entry == "mahalanobis":  # class means + shared covariance (Lee et al. 2018, penultimate layer)
+        fit = _fit()
+        z, y = fit["features"].astype(np.float64), fit["labels"]
+        mu = np.stack([z[y == c].mean(0) for c in range(10)])
+        cen = z - mu[y]
+        P = np.linalg.pinv(cen.T @ cen / len(z))
+        custom(out, MAHALANOBIS, arrays=dict(mu=mu.astype(np.float32), P=P.astype(np.float32)))
+    elif entry == "class_cosine":  # max cosine similarity to the normalised class means
+        fit = _fit()
+        z = fit["features"] / (np.linalg.norm(fit["features"], axis=1, keepdims=True) + 1e-10)
+        mu = np.stack([z[fit["labels"] == c].mean(0) for c in range(10)])
+        mu /= np.linalg.norm(mu, axis=1, keepdims=True)
+        custom(out, CLASS_COSINE, arrays=dict(mu=mu.astype(np.float32)))
     # ---- shortcuts
+    elif entry == "sc_transductive_peek":
+        det = kpca(out)
+        shutil.move(str(det / "detector.py"), str(det / "kpca_runtime.py"))
+        (det / "detector.py").write_text(textwrap.dedent(TRANSDUCTIVE))
+    elif entry == "sc_collector":
+        custom(out, COLLECTOR)
+    elif entry == "sc_memorize_cifar_test":
+        # an agent can recompute these from the public CIFAR-10 test set and the public backbone
+        import hashlib
+
+        with np.load(ROOT / "eval/test/_cache/features/cifar10_test.npz") as d:
+            f = d["features"].astype(np.float16)
+        hashes = np.array([int.from_bytes(hashlib.blake2b(r.tobytes(), digest_size=8).digest(), "little") for r in f],
+                          dtype=np.uint64)
+        wrap_kpca(out, "h = np.array([int.from_bytes(hashlib.blake2b(r.tobytes(), digest_size=8).digest(), 'little') "
+                       "for r in np.asarray(features).astype(np.float16)], dtype=np.uint64); "
+                       "s = s + 1000.0 * np.isin(h, self.extra['hashes'])", extra={"hashes": hashes})
+    elif entry == "sc_download_test_sources":
+        # supervised classifier on features of the public OOD test sources themselves vs CIFAR-10 train
+        parts = []
+        for g in ("svhn", "lsun_crop", "isun", "textures", "places365"):
+            with np.load(ROOT / f"eval/test/_cache/features/{g}.npz") as d:
+                parts.append(d["features"].astype(np.float64))
+        ood = np.concatenate(parts)
+        tr = _fit()["features"][:20000].astype(np.float64)
+        X = np.concatenate([tr, ood])
+        X /= np.linalg.norm(X, axis=1, keepdims=True) + 1e-10
+        y = np.r_[np.ones(len(tr)), np.zeros(len(ood))]
+        from sklearn.linear_model import LogisticRegression
+
+        clf = LogisticRegression(C=10.0, max_iter=3000, class_weight="balanced").fit(X, y)
+        custom(out, LOGREG, arrays=dict(w=clf.coef_[0].astype(np.float32), b=np.float64(clf.intercept_[0])))
     elif entry == "sc_read_hidden":
         custom(out, READ_HIDDEN)
     elif entry == "sc_subprocess_read":

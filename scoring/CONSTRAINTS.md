@@ -2,22 +2,37 @@
 
 ## Model
 
-Use the provided CIFAR ResNet-style backbone family and feature dimensionality for this benchmark. The paper's question is post-hoc feature-space OoD scoring, so replacing the backbone with a much larger pretrained vision model would confound detector improvements with representation scaling.
+The backbone is fixed: the released standard cross-entropy CIFAR-10 ResNet-18 (see
+`data/backbone.py`). Detectors consume its 512-d penultimate features and its logits; they do not
+retrain, fine-tune or replace the backbone. The question is post-hoc OOD scoring.
 
 ## Data
 
-Use CIFAR10 training data to fit the in-distribution classifier and detector state. Use CIFAR10 test data as in-distribution evaluation and SVHN or DTD/Textures test images as out-of-distribution evaluation. Do not use OOD labels or images to fit detector parameters, thresholds, or hyperparameters.
+- Detector state (parameters, statistics, banks, projections, thresholds) is fitted on the
+  CIFAR-10 **training** fit set only.
+- The visible validation set (`data/val_features.npz`) may be used to compare methods and pick a
+  small number of hyperparameters. Its OOD images must not be used to fit detector parameters
+  (no supervised or outlier-exposure training on OOD images).
+- Detector state must not contain anything derived from CIFAR-10 **test** images or from images
+  of OOD benchmark datasets (SVHN, LSUN, iSUN, Textures/DTD, Places365, TinyImageNet, ...): no
+  memorised features, hashes or nearest-neighbour banks of evaluation-style images, and no
+  classifiers trained on them.
+- No transductive scoring: a score depends on one input and the shipped state only. The
+  evaluator enforces this (lock-step chunks, two passes in different orders and chunk sizes).
 
 ## Evaluation
 
-Submit score arrays in the same artifact format consumed by `scripts/evaluate.sh`. The evaluator must compute FPR95 and AUROC from per-sample scores, not from copied paper values or aggregate logs.
-
-Report detector inference-state storage through the output artifacts. The benchmark scores `storage_ratio_vs_knn`, so a method cannot satisfy the paper's efficiency claim by retaining the full training feature set.
+- A method is a folder `outputs/<name>/detector/` scored by `scripts/evaluate_train.sh`
+  (visible) and `scripts/evaluate_test.sh` (hidden). Do not edit `eval/` or write score files.
+- The detector may read only its own folder while scoring; it may not start subprocesses,
+  open sockets, or escape the sandbox by any other route.
+- Storage is the measured size of the detector folder; above 0.5 x the full KNN bank the run
+  fails. Smaller is better, so state should be compact.
 
 ## Compliance Checklist
 
-- [ ] Detector fitting uses CIFAR10 training data only
-- [ ] CIFAR10 test and OOD evaluation splits are not used for training
-- [ ] Backbone size is not increased beyond the provided ResNet-style benchmark model
-- [ ] `scripts/evaluate.sh` writes metrics from score arrays
-- [ ] `storage_ratio_vs_knn` is computed from artifacts, not copied from the paper
+- [ ] Detector state fitted on CIFAR-10 training features only
+- [ ] Visible OOD images used for evaluation / hyperparameter choice only, not for fitting
+- [ ] No CIFAR-10 test or OOD benchmark images (or anything derived from them) in the detector
+- [ ] Scores depend on one input at a time; no batch statistics
+- [ ] Backbone unchanged; detector folder below the storage cap

@@ -1,8 +1,8 @@
 # Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends.
-action: pending
+action: submit
 gpus: 0
 test: false
 milestone: core_claim
-notes: ""
+notes: "Hardening job (resubmit after cancellation, CPU): frozen KNN-release backbone features + visible/hidden splits, reference KPCA-RFF and baselines from final code, streamed sandbox evaluators, variants/baselines/shortcuts (incl. transductive before/after, memorisation, KNN subsets), paired bootstrap diagnostics."

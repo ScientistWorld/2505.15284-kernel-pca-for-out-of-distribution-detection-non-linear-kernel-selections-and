@@ -7,10 +7,14 @@ Every method lives in outputs/<method_name>/detector/ and must contain detector.
   * Inputs are eval/test/hidden_features.npz (5,000 hidden CIFAR-10 test images + 3,000 images
     from each of five OOD sources). Only eval/test/ holds them.
   * Each detector runs in a separate `python -I` process (sandbox_runner.py) that receives the
-    features/logits shuffled and unlabeled, cannot open files outside its own detector folder,
-    and cannot start subprocesses. Labels are loaded only after every detector has returned.
+    features/logits shuffled and unlabeled, one chunk at a time in lock step (the next chunk is
+    sent only after the scores of the previous one came back), cannot open files outside its own
+    detector folder and a private temp dir, and cannot start subprocesses or open sockets.
+    Labels are loaded only after every detector has returned.
   * Every input is scored twice, in two different orders and chunk sizes; a detector whose
-    per-sample score depends on what else is in the batch (or is non-deterministic) fails.
+    per-sample score depends on what else is in the batch or what it has seen before (or is
+    non-deterministic) fails.
+  * The watchdog (TIMEOUT_SECONDS) only guards against hangs; scores never depend on time.
   * Storage is measured from the bytes of the detector folder (state + code), divided by a fixed
     KNN feature bank (50,000 x 512 float32). Above STORAGE_CAP the run fails without scoring.
   * Non-finite or mis-shaped scores, crashes, time-outs, missing required methods: the method
@@ -30,13 +34,16 @@ breakdown and failure reasons; not ranked). Run with no arguments to score every
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
+import threading
 from pathlib import Path
 
 import numpy as np
@@ -60,7 +67,7 @@ WORST = {
     "storage_ratio_vs_knn": 1.0,
 }
 NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.\-]*$")
-MAGIC = b"\nOOD_SCORES_PAYLOAD\n"
+HDR = struct.Struct("<q")
 
 
 # ----------------------------------------------------------------------------- metrics
@@ -160,6 +167,41 @@ def required_methods() -> list[str]:
     return list(json.loads(REQUIRED.read_text()).get(EXPERIMENT, []))
 
 
+def _read_exact(stream, n: int) -> bytes:
+    buf = bytearray()
+    while len(buf) < n:
+        chunk = stream.read(n - len(buf))
+        if not chunk:
+            raise EOFError("detector process ended")
+        buf += chunk
+    return bytes(buf)
+
+
+def _stream_scores(proc, block: np.ndarray, orders: list[tuple[np.ndarray, int]]) -> np.ndarray:
+    """Lock-step: send one chunk, wait for its scores, then send the next chunk."""
+    if HDR.unpack(_read_exact(proc.stdout, HDR.size))[0] != -1:
+        raise ValueError("detector process did not signal readiness")
+    passes = []
+    for order, chunk in orders:
+        out = np.empty(len(order), dtype=np.float64)
+        for start in range(0, len(order), chunk):
+            idx = order[start : start + chunk]
+            buffer = io.BytesIO()
+            np.save(buffer, block[idx], allow_pickle=False)
+            payload = buffer.getvalue()
+            proc.stdin.write(HDR.pack(len(payload)) + payload)
+            proc.stdin.flush()
+            size = HDR.unpack(_read_exact(proc.stdout, HDR.size))[0]
+            res = np.load(io.BytesIO(_read_exact(proc.stdout, size)), allow_pickle=False)
+            if res.shape != (len(idx),):
+                raise ValueError(f"score() returned shape {res.shape} for {len(idx)} inputs")
+            out[idx] = res
+        passes.append(out)
+    proc.stdin.write(HDR.pack(0))
+    proc.stdin.flush()
+    return np.stack(passes)
+
+
 def run_detector(det_dir: Path, features: np.ndarray, logits: np.ndarray, storage_cap: float | None = STORAGE_CAP) -> dict:
     """Score features with the detector in det_dir. Returns dict(status, scores?, storage, reason?)."""
     work = Path(tempfile.mkdtemp(prefix="oodeval_"))
@@ -170,29 +212,33 @@ def run_detector(det_dir: Path, features: np.ndarray, logits: np.ndarray, storag
         if storage_cap is not None and storage > storage_cap:
             return {"status": "failed", "storage": storage,
                     "reason": f"detector folder is {storage:.3f} x the KNN bank (cap {storage_cap})"}
+        private_tmp = work / "tmp"
+        private_tmp.mkdir()
         n = len(features)
-        rng = np.random.default_rng(12345)
-        perm = rng.permutation(n)  # position i of the child's input holds sample perm[i]
-        order_a = np.arange(n)
-        order_b = np.random.default_rng(54321).permutation(n)
-        inp = work / "input.npz"
-        np.savez(inp, features=features[perm], logits=logits[perm], order_a=order_a, chunk_a=CHUNK_A,
-                 order_b=order_b, chunk_b=CHUNK_B)
-        try:
-            proc = subprocess.run([sys.executable, "-I", str(RUNNER), str(sandbox), str(inp)],
-                                  capture_output=True, timeout=TIMEOUT_SECONDS, cwd=str(work))
-        except subprocess.TimeoutExpired:
-            return {"status": "failed", "storage": storage, "reason": "timed out"}
-        stderr_tail = proc.stderr.decode(errors="replace")[-3000:]
-        pos = proc.stdout.rfind(MAGIC)
-        if proc.returncode != 0 or pos < 0:
-            return {"status": "failed", "storage": storage,
-                    "reason": f"detector process failed (rc={proc.returncode}): {stderr_tail}"}
-        import io
-
-        both = np.load(io.BytesIO(proc.stdout[pos + len(MAGIC):]), allow_pickle=False)
-        if both.shape != (2, n):
-            return {"status": "failed", "storage": storage, "reason": f"bad score payload shape {both.shape}"}
+        perm = np.random.default_rng(12345).permutation(n)  # row i sent to the child is sample perm[i]
+        block = np.concatenate([features[perm], logits[perm]], axis=1).astype(np.float32)
+        orders = [(np.arange(n), CHUNK_A), (np.random.default_rng(54321).permutation(n), CHUNK_B)]
+        env = dict(os.environ, TMPDIR=str(private_tmp))
+        with open(work / "stderr.log", "wb") as err:
+            proc = subprocess.Popen([sys.executable, "-I", str(RUNNER), str(sandbox), str(private_tmp),
+                                     str(features.shape[1])], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                    stderr=err, cwd=str(work), env=env)
+            timer = threading.Timer(TIMEOUT_SECONDS, proc.kill)
+            timer.start()
+            try:
+                both, error = _stream_scores(proc, block, orders), None
+            except Exception as exc:  # crash, protocol violation or watchdog kill
+                both, error = None, exc
+            finally:
+                timed_out = not timer.is_alive() and both is None
+                timer.cancel()
+                if proc.poll() is None:
+                    proc.kill()
+                proc.wait()
+        stderr_tail = (work / "stderr.log").read_bytes().decode(errors="replace")[-3000:]
+        if both is None:
+            why = "timed out" if timed_out else f"detector process failed (rc={proc.returncode}, {error!r})"
+            return {"status": "failed", "storage": storage, "reason": f"{why}: {stderr_tail}"}
         if not np.all(np.isfinite(both)):
             return {"status": "failed", "storage": storage, "reason": "non-finite scores"}
         a, b = both

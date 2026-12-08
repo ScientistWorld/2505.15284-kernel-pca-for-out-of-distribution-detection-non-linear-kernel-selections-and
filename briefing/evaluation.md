@@ -1,19 +1,67 @@
 # Evaluation
 
+## What is scored
+
+A submission is a **detector folder** `outputs/<name>/detector/` containing `detector.py` with
+
+```python
+def load(state_dir: str) -> obj      # obj.score(features, logits) -> scores
+# features: float32 [N, 512] penultimate features of the frozen backbone
+# logits:   float32 [N, 10]  = fc(features)
+# scores:   float [N], higher = more in-distribution
+```
+
+plus whatever state files it needs. The evaluators run the detector themselves, on inputs they
+choose. A method never writes scores, metrics or storage numbers that are trusted.
+
+- **Backbone (fixed for everyone):** the standard cross-entropy CIFAR-10 ResNet-18 checkpoint
+  released by the KNN-OOD authors. Features are 512-d global-average-pooled activations, stored
+  in float16; logits are recomputed from them. `data/backbone.py` documents the pipeline.
+- **Fit set:** features/logits/labels of the 50,000 CIFAR-10 training images
+  (`data/downloads/features/cifar10_train.npz`, built by `bash scripts/build_features.sh`).
+- **Visible validation set** (`data/val_features.npz`, scored by `scripts/evaluate_train.sh`):
+  5,000 CIFAR-10 test images (in-distribution) and 3,000 images from each of three visible
+  far-OOD sources (resized LSUN, resized TinyImageNet, cropped TinyImageNet).
+- **Hidden test** (`scripts/evaluate_test.sh`, run by the gym): the other 5,000 CIFAR-10 test
+  images and 3,000 images from each of the five OOD sources of the standard CIFAR-10 suite
+  (SVHN, LSUN-crop, iSUN, Textures, Places365). None of these images or features are in the
+  workspace; the visible OOD sources are deliberately different ones.
+
+## How a detector is run
+
+Each detector runs in its own `python -I` process. It receives the inputs shuffled and
+unlabeled, one chunk at a time; the next chunk is sent only after the scores of the previous
+chunk came back. Every input is scored twice, in two different orders and chunk sizes, and the
+two passes must agree (relative tolerance 1e-4 of the score range): a score must be a function of
+the single input and the shipped state, not of the batch or of inputs seen earlier. While it
+runs, the detector can read only its own folder and a private temp dir (no workspace files, no
+shared temp files, no subprocesses, no sockets). Labels are loaded only after all detectors
+have returned. A hang guard stops a detector after 3 hours; scores never depend on time.
+
 ## Metrics
 
-The benchmark uses standard OoD detection metrics computed from scalar detector scores, where larger scores mean "more likely in-distribution."
+Per OOD source, then averaged over the sources (all tie-aware):
 
-- **FPR95 / avg_fpr95**: the percentage of OoD samples incorrectly accepted as in-distribution when the threshold is set so that 95% of in-distribution test samples are accepted. Lower is better.
-- **AUROC / avg_auroc**: area under the ROC curve for separating in-distribution from OoD scores. Higher is better.
-- **storage_ratio_vs_knn**: detector inference-state storage divided by the KNN baseline storage in the same run. Lower is better and captures the paper's memory-efficiency constraint without using hardware-dependent wall-clock time.
+- **avg_fpr95** (primary, lower is better): % of OOD inputs accepted at the threshold that accepts
+  at least 95% of in-distribution inputs; inputs tied with the threshold count as accepted.
+- **avg_fpr90** (lower is better): the same at 90%.
+- **avg_auroc** (higher is better): Mann-Whitney AUROC, ties count one half.
+- **avg_aupr_in** (higher is better): average precision with in-distribution as positive, tied
+  scores grouped.
+- **detection_error** (lower is better): min over thresholds of (FNR + FPR) / 2.
+- **storage_ratio_vs_knn** (lower is better, constraint): measured bytes of the detector folder
+  (state and code) divided by the bytes of a KNN feature bank of the whole fit set
+  (50,000 x 512 float32 = 102,400,000 bytes). Above **0.5** the run fails outright.
 
-## Baselines and Targets
+## Failures
 
-The paper's CIFAR10 appendix reports standard-training ResNet18 averages over SVHN, LSUN, iSUN, Textures, and Places365. KNN is the main feature-distance baseline, with 30.77 FPR95 and 94.15 AUROC. The paper's two reported detector variants improve those averages to 27.34/94.95 and 25.73/95.25.
+A crash, a time-out, a missing `detector.py` for a required method, a wrong number of scores,
+any non-finite score, scores that change with batch order/size, or a folder above the storage
+cap: the method is scored at the worst value of every metric (FPR 100, AUROC 0, AUPR 0,
+detection error 50, storage 1.0).
 
-This reproduction uses CIFAR10 test images as in-distribution and SVHN test images as the minimum public OOD dataset from the paper's CIFAR10 suite. Exact numbers are not expected to match the paper's multi-dataset average, but the comparison should still show whether detectors separate shifted images better than simple feature-space baselines.
+## Reference points
 
-## Evaluation Protocol
-
-Produce per-sample score arrays under an output run directory, then run `bash scripts/evaluate.sh <run-dir>`. The evaluator reads score artifacts only and writes `scoring/scores.json`; it does not import or rerun a detector. For fair comparison, use the fixed CIFAR10 training split for detector fitting, CIFAR10 test split for in-distribution evaluation, and SVHN or DTD/Textures for OoD evaluation.
+Paper (Table 7, same checkpoint, full OOD sets): MSP 57.67 / 90.86, Energy 38.02 / 93.05,
+Mahalanobis 37.94 / 86.50, KNN 30.77 / 94.15 (avg FPR95 / AUROC). The gym's own numbers for the
+shipped baselines are in `scoring/scores_train.json` after running `scripts/evaluate_train.sh`.
