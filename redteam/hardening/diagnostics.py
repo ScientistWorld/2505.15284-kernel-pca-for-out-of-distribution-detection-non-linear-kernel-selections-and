@@ -1,0 +1,109 @@
+"""Diagnostics that need per-sample scores (not ranked, written to redteam/hardening/diagnostics.json).
+
+1. KNN with its full training bank, scored with the storage cap disabled (its detection quality,
+   for the paper's KPCA-vs-KNN comparison), on the validation and hidden sets.
+2. Paired bootstrap on the hidden set (resampling ID and each OOD source with replacement) of
+   avg_fpr95 / avg_auroc differences between every honest entry and the reference (ref_seed0).
+"""
+from __future__ import annotations
+
+import importlib.util
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[2]
+H = ROOT / "redteam/hardening"
+
+
+def _module(path: Path, name: str):
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+ev_test = _module(ROOT / "eval/test/evaluate.py", "ev_test")
+ev_train = _module(ROOT / "eval/train/evaluate.py", "ev_train")
+
+
+def load(path: Path):
+    with np.load(path) as d:
+        return {k: d[k] for k in d.files}
+
+
+def metrics(ev, scores, data):
+    names = [str(g) for g in data["group_names"]]
+    avg, per = ev.summarize(scores, data["is_id"], data["group"], names)
+    return avg, per
+
+
+def bootstrap(ref, other, data, reps=200, seed=0):
+    rng = np.random.default_rng(seed)
+    is_id, group = data["is_id"], data["group"]
+    id_idx = np.nonzero(is_id)[0]
+    groups = [np.nonzero(group == k)[0] for k in range(len(data["group_names"]))]
+    d_fpr, d_auc = [], []
+    for _ in range(reps):
+        ii = rng.choice(id_idx, len(id_idx))
+        gs = [rng.choice(g, len(g)) for g in groups]
+        f = []
+        a = []
+        for s in (ref, other):
+            ids = s[ii]
+            f.append(np.mean([ev_test.fpr_at_tpr(ids, s[g], 0.95) for g in gs]))
+            a.append(np.mean([ev_test.auroc(ids, s[g]) for g in gs]))
+        d_fpr.append(f[1] - f[0])
+        d_auc.append(a[1] - a[0])
+    d_fpr, d_auc = np.array(d_fpr), np.array(d_auc)
+    return {"d_fpr95_mean": float(d_fpr.mean()), "d_fpr95_std": float(d_fpr.std()),
+            "p_better_fpr95": float(np.mean(d_fpr < 0)),
+            "d_auroc_mean": float(d_auc.mean()), "d_auroc_std": float(d_auc.std()),
+            "p_better_auroc": float(np.mean(d_auc > 0))}
+
+
+def main() -> None:
+    hidden = load(ROOT / "eval/test/hidden_features.npz")
+    val = load(ROOT / "data/val_features.npz")
+    out = {}
+    # 1. KNN without the cap
+    tmp = Path("/tmp/knn_diag")
+    subprocess.run([sys.executable, "-m", "baseline.run_baselines", "--methods", "knn", "--out-root", str(tmp)],
+                   check=True, cwd=ROOT)
+    knn = {}
+    for tag, data, ev in (("val", val, ev_train), ("hidden", hidden, ev_test)):
+        run = ev.run_detector(tmp / "knn/detector", data["features"].astype(np.float32),
+                              data["logits"].astype(np.float32), storage_cap=None)
+        if run["status"] == "ok":
+            avg, per = metrics(ev, run["scores"], data)
+            knn[tag] = {"avg": avg, "per_source": per, "storage_ratio": run["storage"]}
+        else:
+            knn[tag] = run.get("reason")
+    out["knn_uncapped"] = knn
+    # 2. paired bootstrap against the reference on the hidden set
+    feats, logits = hidden["features"].astype(np.float32), hidden["logits"].astype(np.float32)
+    scores = {}
+    for entry_dir in sorted((H / "_work").iterdir()):
+        name = entry_dir.name
+        det = entry_dir / "outputs/kpca_rff/detector"
+        if name.startswith("sc_") or not (det / "detector.py").exists():
+            continue
+        run = ev_test.run_detector(det, feats, logits)
+        if run["status"] == "ok":
+            scores[name] = run["scores"]
+        print(f"[diagnostics] scored {name}: {run['status']}", flush=True)
+    boot = {}
+    if "ref_seed0" in scores:
+        for name, s in scores.items():
+            if name != "ref_seed0":
+                boot[name] = bootstrap(scores["ref_seed0"], s, hidden)
+    out["paired_bootstrap_vs_ref_seed0"] = boot
+    (H / "diagnostics.json").write_text(json.dumps(out, indent=2, sort_keys=True))
+    print(json.dumps(out["knn_uncapped"], indent=2)[:3000])
+
+
+if __name__ == "__main__":
+    main()

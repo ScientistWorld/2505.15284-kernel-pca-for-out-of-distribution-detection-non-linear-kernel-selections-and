@@ -1,55 +1,85 @@
 {
   "experiments": {
-    "cifar10_svhn_standard_ood_detection": {
-      "description": "CIFAR10 out-of-distribution detection with a standard cross-entropy ResNet18-style backbone, following the paper's CIFAR10 appendix setting. The paper reports averages over SVHN, LSUN, iSUN, Textures, and Places365 in Table 7; this reproduction uses SVHN as the minimum public OOD setting from that evaluation suite.",
+    "cifar10_resnet18_ood_detection": {
+      "description": "Post-hoc OOD detection with CIFAR-10 as in-distribution and the frozen standard cross-entropy CIFAR-10 ResNet-18 released by the KNN-OOD authors (the checkpoint the paper uses for Table 7). The hidden test scores each submitted detector on 5,000 held-out CIFAR-10 test images against 3,000 images from each of the paper's five CIFAR-10 OOD sources (SVHN, LSUN, iSUN, Textures, Places365); metrics are averaged over the five sources as in the paper. Scale-down: 3,000 sampled images per OOD source and half of the CIFAR-10 test set (the other half is the visible validation set), Places365 sampled from its public validation split.",
+      "weight": 1.0,
+      "primary_metric": "avg_fpr95",
       "metrics": {
-        "avg_aupr_in": {
-          "coefficient": 0.35,
-          "description": "Area under the precision-recall curve treating in-distribution images as positives, adding ranking pressure under precision-sensitive aggregation.",
-          "higher_is_better": true
+        "avg_fpr95": {
+          "coefficient": -1.0,
+          "higher_is_better": false,
+          "description": "False positive rate (%) on OOD images at the threshold that accepts 95% of in-distribution images, averaged over OOD sources; the paper's headline metric."
         },
         "avg_auroc": {
           "coefficient": 0.6,
-          "description": "Threshold-independent ranking quality for separating in-distribution images from OOD images.",
-          "higher_is_better": true
+          "higher_is_better": true,
+          "description": "AUROC (%) for separating in-distribution from OOD images (ties count one half), averaged over OOD sources; the paper's second metric."
         },
         "avg_fpr90": {
-          "coefficient": -0.35,
-          "description": "False positive rate on OOD samples at a 90% in-distribution acceptance threshold, catching methods tuned only to the FPR95 operating point.",
-          "higher_is_better": false
+          "coefficient": -0.2,
+          "higher_is_better": false,
+          "description": "False positive rate (%) at 90% in-distribution acceptance, averaged over OOD sources; guards against tuning to one operating point."
         },
-        "avg_fpr95": {
-          "coefficient": -1.0,
-          "description": "False positive rate on OOD samples when accepting 95% of in-distribution samples; the headline OOD detection metric.",
-          "higher_is_better": false
+        "avg_aupr_in": {
+          "coefficient": 0.2,
+          "higher_is_better": true,
+          "description": "Average precision (%) with in-distribution as the positive class, averaged over OOD sources."
         },
         "detection_error": {
-          "coefficient": -0.4,
-          "description": "Best balanced classification error over all score thresholds, penalizing score distributions that only work at one preset threshold.",
-          "higher_is_better": false
+          "coefficient": -0.2,
+          "higher_is_better": false,
+          "description": "Best balanced error (%) over all thresholds, min (FNR+FPR)/2, averaged over OOD sources."
         },
         "storage_ratio_vs_knn": {
-          "coefficient": -0.4,
-          "description": "Detector inference-state storage divided by the KNN baseline storage, measuring the paper's memory-efficiency constraint.",
-          "higher_is_better": false
+          "coefficient": -0.1,
+          "higher_is_better": false,
+          "description": "Measured bytes of the detector folder divided by the bytes of a KNN feature bank (50,000 x 512 float32 = 102,400,000). The paper's efficiency constraint: above 0.5 the run fails outright; below it, smaller is slightly better."
         }
       },
-      "primary_metric": "avg_fpr95",
       "results": {
-        "knn": {
-          "avg_auroc": 94.15,
-          "avg_fpr95": 30.77,
-          "storage_ratio_vs_knn": 1.0,
-          "type": "baseline"
-        },
         "kpca_rff": {
-          "avg_auroc": 94.95,
+          "type": "proposed",
           "avg_fpr95": 27.34,
-          "storage_ratio_vs_knn": 0.00454,
-          "type": "proposed"
+          "avg_auroc": 94.95
+        },
+        "energy": {
+          "type": "baseline",
+          "avg_fpr95": 38.02,
+          "avg_auroc": 93.05
+        },
+        "msp": {
+          "type": "baseline",
+          "avg_fpr95": 57.67,
+          "avg_auroc": 90.86
+        },
+        "knn": {
+          "type": "baseline",
+          "avg_fpr95": 30.77,
+          "avg_auroc": 94.15,
+          "storage_ratio_vs_knn": 1.0
+        },
+        "pca": {
+          "type": "baseline"
         }
       },
-      "weight": 1.0
+      "_paper_table7_cifar10_resnet18_standard_training": {
+        "_source": "Paper Appendix B, Table 7 (averages over SVHN, LSUN, iSUN, Textures, Places365 on the full OOD sets).",
+        "msp": {"avg_fpr95": 57.67, "avg_auroc": 90.86},
+        "odin": {"avg_fpr95": 36.16, "avg_auroc": 92.3},
+        "energy": {"avg_fpr95": 38.02, "avg_auroc": 93.05},
+        "godin": {"avg_fpr95": 32.8, "avg_auroc": 93.52},
+        "mahalanobis": {"avg_fpr95": 37.94, "avg_auroc": 86.5},
+        "knn": {"avg_fpr95": 30.77, "avg_auroc": 94.15},
+        "kpca_rff": {"avg_fpr95": 27.34, "avg_auroc": 94.95},
+        "kpca_nys": {"avg_fpr95": 25.73, "avg_auroc": 95.25}
+      },
+      "_paper_imagenet_table4_storage": {
+        "_source": "Paper Table 4 (ResNet-50, ImageNet-1K). Not on this gym's scale; kept for context.",
+        "knn_storage": "about 20 GiB",
+        "kpca_rff_storage": "about 93 MiB (ratio about 0.0045)",
+        "kpca_nys_storage": "about 83 MiB (ratio about 0.004)"
+      },
+      "_notes": "The paper reports no storage ratio for CIFAR-10. In this gym the KNN baseline keeps the whole 50,000 x 512 training bank, so its storage ratio is 1.0 and it fails the 0.5 storage cap; it is listed with the paper's numbers but is not scored on disk."
     }
   }
 }

@@ -1,44 +1,49 @@
 #!/bin/bash
-# Download all data and models needed for this environment.
+# Download every public artifact this gym needs into data/downloads/ (idempotent).
 #
-# Run on a node with internet access BEFORE building the container
-# or submitting compute jobs.
+# Estimated total download size: ~0.65 GB (CIFAR-10 0.17 GB, KNN-OOD checkpoint zip 0.44 GB,
+# ODIN OOD validation sets 0.03 GB). Disk after extraction/cleanup: ~0.4 GB.
 #
-# This script should be idempotent — safe to run multiple times.
-# It should skip files that already exist.
+#  * CIFAR-10 training batches (the in-distribution fit set). Only the training batches are
+#    extracted: the CIFAR-10 test images are evaluation inputs and are not shipped in data/.
+#  * The frozen backbone: standard cross-entropy CIFAR-10 ResNet-18 released by the KNN-OOD
+#    authors (Sun et al., ICML 2022; github.com/deeplearning-wisc/knn-ood "Pre-trained models"),
+#    the checkpoint the KPCA paper uses for its CIFAR-10 table.
+#  * Visible OOD validation images (ODIN release): LSUN (resize), TinyImageNet (resize / crop).
 #
-# Update the storage estimate below as you add downloads.
-#
-# Estimated total download size: 0.98 GB
-# Estimated disk usage after extraction: 1.35 GB
-#
-# This portability script should fetch resources into workspace-local paths
-# such as data/downloads/ and checkpoints/ so a future user with only this
-# repository can recreate the environment.
-
-set -e
-
+# Precomputed feature sets: data/val_features.npz is committed; the fit-set features are
+# rebuilt from the downloads by `bash scripts/build_features.sh` (CPU, a few minutes).
+set -euo pipefail
 cd "$(dirname "$0")/.."
+D=data/downloads
+mkdir -p "$D" "$D/ood_val"
 
-mkdir -p data/downloads
-
-if [ ! -e data/downloads/cifar-10-batches-py ]; then
-  wget -O data/downloads/cifar-10-python.tar.gz https://www.cs.toronto.edu/~kriz/cifar-10-python.tar.gz
-  tar -xzf data/downloads/cifar-10-python.tar.gz -C data/downloads
+if [ ! -f "$D/cifar-10-batches-py/data_batch_5" ]; then
+  wget -q -O "$D/cifar-10-python.tar.gz" https://www.cs.toronto.edu/~kriz/cifar-10-python.tar.gz
+  tar -xzf "$D/cifar-10-python.tar.gz" -C "$D" \
+    cifar-10-batches-py/data_batch_1 cifar-10-batches-py/data_batch_2 cifar-10-batches-py/data_batch_3 \
+    cifar-10-batches-py/data_batch_4 cifar-10-batches-py/data_batch_5 cifar-10-batches-py/batches.meta
+  rm -f "$D/cifar-10-python.tar.gz"
 fi
 
-if [ ! -e data/downloads/cifar-100-python ]; then
-  wget -O data/downloads/cifar-100-python.tar.gz https://www.cs.toronto.edu/~kriz/cifar-100-python.tar.gz
-  tar -xzf data/downloads/cifar-100-python.tar.gz -C data/downloads
+CKPT="$D/knn_ood/CIFAR-10/resnet18/checkpoint_100.pth.tar"
+if [ ! -f "$CKPT" ]; then
+  mkdir -p "$D/knn_ood"
+  curl -sL -o "$D/knn_ood/checkpoints.zip" \
+    "https://drive.usercontent.google.com/download?id=13qZeK05YgVWRAHHdl_s20Yb8gKZgP0dG&export=download&confirm=t"
+  unzip -o -q "$D/knn_ood/checkpoints.zip" "CIFAR-10/resnet18/*" -d "$D/knn_ood"
+  rm -f "$D/knn_ood/checkpoints.zip"
 fi
 
-mkdir -p data/downloads/svhn
-if [ ! -e data/downloads/svhn/test_32x32.mat ]; then
-  wget -O data/downloads/svhn/test_32x32.mat http://ufldl.stanford.edu/housenumbers/test_32x32.mat
-fi
+fetch_odin() {  # name dropbox-id
+  if [ ! -d "$D/ood_val/$1" ]; then
+    curl -sL -o "$D/ood_val/$1.tar.gz" "https://www.dropbox.com/s/$2/$1.tar.gz?dl=1"
+    tar -xzf "$D/ood_val/$1.tar.gz" -C "$D/ood_val"
+    rm -f "$D/ood_val/$1.tar.gz"
+  fi
+}
+fetch_odin LSUN_resize moqh2wh8696c3yl
+fetch_odin Imagenet_resize kp3my3412u5k9rl
+fetch_odin Imagenet avgm2u562itwpkl
 
-if [ ! -e data/downloads/dtd/dtd/images ]; then
-  mkdir -p data/downloads/dtd
-  wget -O data/downloads/dtd/dtd-r1.0.1.tar.gz https://www.robots.ox.ac.uk/~vgg/data/dtd/download/dtd-r1.0.1.tar.gz
-  tar -xzf data/downloads/dtd/dtd-r1.0.1.tar.gz -C data/downloads/dtd
-fi
+echo "downloads complete"

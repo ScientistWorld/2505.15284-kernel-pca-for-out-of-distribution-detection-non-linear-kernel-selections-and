@@ -232,3 +232,12 @@ tmp/
 protocol.md
 *.egg-info
 core.[0-9]*
+
+# Shipped feature sets (agent-authored, small enough for git): keep despite *.npz above
+!data/val_features.npz
+!eval/test/hidden_features.npz
+# Raw sources of the hidden test (re-fetched by eval/test/download_hidden.sh)
+eval/test/_cache/
+# Hardening scratch folders
+redteam/hardening/_work/
+outputs.__orig/

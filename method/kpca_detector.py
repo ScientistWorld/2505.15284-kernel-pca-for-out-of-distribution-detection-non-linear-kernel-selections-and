@@ -1,122 +1,144 @@
-from dataclasses import dataclass
+"""Learning phase of the paper's Cosine-Gaussian KPCA OOD detector (Algorithm 1).
+
+fit_rff:      Phi = phi_rff(phi_cos(z)), omega ~ N(0, 2*gamma*I), u ~ U(0, 2pi)        (Sec. 4.1)
+fit_nystrom:  Phi = phi_nys(phi_cos(z)) with the M lowest-energy training samples as
+              landmarks, E(z) = T*logsumexp(f(z)/T), T = 1                              (Sec. 4.2)
+Then PCA in Phi-space: mu = mean Phi(z_i), Sigma = sum (Phi - mu)(Phi - mu)^T, U_q = top-q
+eigenvectors with q the smallest number of components whose eigenvalues reach the
+explained-variance ratio (as in the official code). Scoring is in runtime_kpca.py.
+
+Everything is fitted on CIFAR-10 *training* features only. export_detector() writes a
+self-contained detector folder (runtime + state.npz) that the evaluators load.
+"""
+from __future__ import annotations
+
+import json
+import shutil
+from pathlib import Path
 
 import numpy as np
-from scipy.linalg import svd
-from sklearn.kernel_approximation import pairwise_kernels
+
+RUNTIME = Path(__file__).with_name("runtime_kpca.py")
 
 
-def normalize_features(x: np.ndarray) -> np.ndarray:
-    return np.ascontiguousarray(x / (np.linalg.norm(x, axis=1, keepdims=True) + 1e-10))
+def normalize(x: np.ndarray) -> np.ndarray:
+    return x / (np.linalg.norm(x, axis=1, keepdims=True) + 1e-10)
 
 
-def energy_from_logits(logits: np.ndarray, temperature: float = 1.0) -> np.ndarray:
-    scaled = logits / temperature
-    maxv = scaled.max(axis=1, keepdims=True)
-    return temperature * (maxv[:, 0] + np.log(np.exp(scaled - maxv).sum(axis=1)))
+def energy(logits: np.ndarray, temperature: float = 1.0) -> np.ndarray:
+    scaled = logits.astype(np.float64) / temperature
+    top = scaled.max(axis=1, keepdims=True)
+    return temperature * (top[:, 0] + np.log(np.exp(scaled - top).sum(axis=1)))
 
 
-@dataclass
-class PcaModel:
-    mean: np.ndarray
-    components: np.ndarray
-    storage_mib: float
-
-    def score(self, features: np.ndarray) -> np.ndarray:
-        centered = features - self.mean
-        recon = centered @ self.components @ self.components.T
-        return -np.linalg.norm(centered - recon, axis=1)
+def select_q(eigvals_desc: np.ndarray, ratio: float) -> int:
+    cumulative = np.cumsum(eigvals_desc) / max(float(eigvals_desc.sum()), 1e-300)
+    q = int(np.searchsorted(cumulative, ratio) + 1)
+    return max(1, min(q, len(eigvals_desc) - 1))
 
 
-def _fit_pca(mapped: np.ndarray, exp_var_ratio: float) -> tuple[np.ndarray, np.ndarray]:
-    mean = mapped.mean(axis=0)
-    centered = mapped - mean
-    u_full, singular_values, _ = svd(centered.T @ centered, full_matrices=False)
-    cumulative = np.cumsum(singular_values) / np.maximum(singular_values.sum(), 1e-12)
-    q = int(np.searchsorted(cumulative, exp_var_ratio) + 1)
-    q = max(1, min(q, u_full.shape[1] - 1))
-    return mean, u_full[:, :q]
+def fit_subspace(map_fn, features: np.ndarray, ratio: float, chunk: int = 5000):
+    """Mean and top-q eigenvectors of the covariance of map_fn(features), accumulated in chunks."""
+    total, outer, n = None, None, 0
+    for start in range(0, len(features), chunk):
+        mapped = map_fn(features[start : start + chunk]).astype(np.float64)
+        if total is None:
+            total = np.zeros(mapped.shape[1])
+            outer = np.zeros((mapped.shape[1], mapped.shape[1]))
+        total += mapped.sum(axis=0)
+        outer += mapped.T @ mapped
+        n += len(mapped)
+    mean = total / n
+    cov = outer - n * np.outer(mean, mean)
+    eigvals, eigvecs = np.linalg.eigh(cov)
+    order = np.argsort(eigvals)[::-1]
+    eigvals, eigvecs = np.maximum(eigvals[order], 0.0), eigvecs[:, order]
+    q = select_q(eigvals, ratio)
+    return mean, eigvecs[:, :q], q
 
 
-def fit_linear_pca(train_features: np.ndarray, exp_var_ratio: float = 0.95) -> PcaModel:
-    mean, components = _fit_pca(train_features, exp_var_ratio)
-    storage = (mean.nbytes + components.nbytes) / (1024**2)
-    return PcaModel(mean=mean, components=components, storage_mib=storage)
-
-
-@dataclass
-class RffKpca:
-    omega: np.ndarray
-    phase: np.ndarray
-    mean: np.ndarray
-    components: np.ndarray
-    storage_mib: float
-
-    def transform(self, features: np.ndarray) -> np.ndarray:
-        normalized = normalize_features(features)
-        return np.sqrt(2.0 / self.omega.shape[0]) * np.cos(normalized @ self.omega.T + self.phase[None, :])
-
-    def score(self, features: np.ndarray) -> np.ndarray:
-        mapped = self.transform(features)
-        centered = mapped - self.mean
-        recon = centered @ self.components @ self.components.T
-        return -np.linalg.norm(centered - recon, axis=1)
-
-
-def fit_rff_kpca(train_features: np.ndarray, gamma: float, num_features: int, exp_var_ratio: float, seed: int) -> RffKpca:
+def fit_rff(features, gamma: float, num_features: int, ratio: float, seed: int, normalize_input: bool = True,
+            react_threshold: float | None = None) -> dict:
     rng = np.random.default_rng(seed)
-    normalized = normalize_features(train_features)
-    omega = np.sqrt(2.0 * gamma) * rng.normal(size=(num_features, normalized.shape[1])).astype(np.float32)
-    phase = (2.0 * np.pi * rng.random(num_features)).astype(np.float32)
-    mapped = np.sqrt(2.0 / num_features) * np.cos(normalized @ omega.T + phase[None, :])
-    mean, components = _fit_pca(mapped.astype(np.float32), exp_var_ratio)
-    storage = (omega.nbytes + phase.nbytes + mean.nbytes + components.nbytes) / (1024**2)
-    return RffKpca(omega=omega, phase=phase, mean=mean, components=components, storage_mib=storage)
+    dim = features.shape[1]
+    omega = np.sqrt(2.0 * gamma) * rng.standard_normal((num_features, dim))
+    phase = 2.0 * np.pi * rng.random(num_features)
+
+    def mapping(z):
+        z = z.astype(np.float64)
+        if react_threshold is not None:
+            z = np.minimum(z, react_threshold)
+        if normalize_input:
+            z = normalize(z)
+        return np.sqrt(2.0 / num_features) * np.cos(z @ omega.T + phase[None, :])
+
+    mean, components, q = fit_subspace(mapping, features, ratio)
+    state = {"kind": "rff", "normalize": int(normalize_input), "omega": omega, "phase": phase,
+             "mean": mean, "components": components}
+    if react_threshold is not None:
+        state["react_threshold"] = np.float64(react_threshold)
+    return {"state": state, "q": q}
 
 
-@dataclass
-class NystromKpca:
-    basis: np.ndarray
-    normalization: np.ndarray
-    gamma: float
-    mean: np.ndarray
-    components: np.ndarray
-    storage_mib: float
-
-    def transform(self, features: np.ndarray) -> np.ndarray:
-        normalized = normalize_features(features)
-        kernel = pairwise_kernels(normalized, self.basis, metric="rbf", filter_params=True, gamma=self.gamma)
-        return kernel @ self.normalization.T
-
-    def score(self, features: np.ndarray) -> np.ndarray:
-        mapped = self.transform(features)
-        centered = mapped - self.mean
-        recon = centered @ self.components @ self.components.T
-        return -np.linalg.norm(centered - recon, axis=1)
+def rbf(a: np.ndarray, b: np.ndarray, gamma: float) -> np.ndarray:
+    sq = np.sum(a * a, axis=1, keepdims=True) + np.sum(b * b, axis=1)[None, :] - 2.0 * (a @ b.T)
+    return np.exp(-gamma * np.maximum(sq, 0.0))
 
 
-def fit_nystrom_kpca(
-    train_features: np.ndarray,
-    train_logits: np.ndarray,
-    gamma: float,
-    num_landmarks: int,
-    exp_var_ratio: float,
-) -> NystromKpca:
-    normalized = normalize_features(train_features)
-    # The paper's implementation selects the smallest Energy values as boundary landmarks.
-    landmark_indices = np.argsort(energy_from_logits(train_logits))[:num_landmarks]
-    basis = normalized[landmark_indices]
-    basis_kernel = pairwise_kernels(basis, metric="rbf", filter_params=True, gamma=gamma)
-    u, s, v = svd(basis_kernel, full_matrices=False)
+def fit_nystrom(features, logits, gamma: float, num_landmarks: int, ratio: float, landmarks: str = "low_energy",
+                seed: int = 0, react_threshold: float | None = None) -> dict:
+    z_all = features.astype(np.float64)
+    if react_threshold is not None:
+        z_all = np.minimum(z_all, react_threshold)
+    z_all = normalize(z_all)
+    if landmarks == "low_energy":  # smallest-M energies: the paper's "support landmarks"
+        idx = np.argsort(energy(logits))[:num_landmarks]
+    elif landmarks == "high_energy":
+        idx = np.argsort(energy(logits))[::-1][:num_landmarks]
+    elif landmarks == "uniform":
+        idx = np.sort(np.random.default_rng(seed).choice(len(z_all), size=num_landmarks, replace=False))
+    else:
+        raise ValueError(landmarks)
+    basis = z_all[idx]
+    u, s, vt = np.linalg.svd(rbf(basis, basis, gamma))
     s = np.maximum(s, 1e-12)
-    normalization = (u / np.sqrt(s)) @ v
-    mapped = pairwise_kernels(normalized, basis, metric="rbf", filter_params=True, gamma=gamma) @ normalization.T
-    mean, components = _fit_pca(mapped.astype(np.float32), exp_var_ratio)
-    storage = (basis.nbytes + normalization.nbytes + mean.nbytes + components.nbytes) / (1024**2)
-    return NystromKpca(
-        basis=basis.astype(np.float32),
-        normalization=normalization.astype(np.float32),
-        gamma=gamma,
-        mean=mean,
-        components=components,
-        storage_mib=storage,
-    )
+    normalization = (u / np.sqrt(s)) @ vt
+
+    def mapping(z):
+        z = z.astype(np.float64)
+        if react_threshold is not None:
+            z = np.minimum(z, react_threshold)
+        return rbf(normalize(z), basis, gamma) @ normalization.T
+
+    mean, components, q = fit_subspace(mapping, features, ratio)
+    state = {"kind": "nystrom", "normalize": 1, "basis": basis, "normalization": normalization,
+             "gamma": np.float64(gamma), "mean": mean, "components": components}
+    if react_threshold is not None:
+        state["react_threshold"] = np.float64(react_threshold)
+    return {"state": state, "q": q}
+
+
+def fit_linear(features, ratio: float, cosine: bool) -> dict:
+    mapping = (lambda z: normalize(z.astype(np.float64))) if cosine else (lambda z: z.astype(np.float64))
+    mean, components, q = fit_subspace(mapping, features, ratio)
+    return {"state": {"kind": "cosine" if cosine else "linear", "normalize": int(cosine), "mean": mean,
+                      "components": components}, "q": q}
+
+
+def export_detector(fitted: dict, out_dir: str | Path, config: dict, fc: tuple[np.ndarray, np.ndarray] | None = None) -> Path:
+    """Write outputs/<name>/detector/{detector.py, state.npz} and outputs/<name>/config.json."""
+    out_dir = Path(out_dir)
+    det = out_dir / "detector"
+    if det.exists():
+        shutil.rmtree(det)
+    det.mkdir(parents=True)
+    state = {}
+    for key, value in fitted["state"].items():
+        arr = np.asarray(value)
+        state[key] = arr.astype(np.float32) if arr.dtype.kind == "f" and arr.ndim > 0 else arr
+    if "react_threshold" in state and fc is not None:
+        state["fc_weight"], state["fc_bias"] = fc[0].astype(np.float32), fc[1].astype(np.float32)
+    np.savez(det / "state.npz", **state)
+    shutil.copyfile(RUNTIME, det / "detector.py")
+    (out_dir / "config.json").write_text(json.dumps({**config, "q": int(fitted["q"])}, indent=2, sort_keys=True))
+    return det

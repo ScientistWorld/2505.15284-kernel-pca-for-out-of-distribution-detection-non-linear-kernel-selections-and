@@ -1,17 +1,7 @@
 #!/bin/bash
-# Visible train-slice evaluator. This mirrors scripts/evaluate.sh's artifact
-# contract: pass one or more output run directories, or omit arguments to
-# discover score artifacts under outputs/.
-
+# Visible (train-side) evaluation: every method under outputs/*/detector/ on data/val_features.npz.
+# Writes scoring/scores_train.json and scoring/scores_train_details.json. No arguments needed.
 set -euo pipefail
-
 cd /home/user
-
 mkdir -p scoring
-
-args=(--scores-out scoring/scores_train.json --allowed-methods-from scoring/scores.json)
-if [ "$#" -gt 0 ]; then
-  args+=(--run-dir "$@")
-fi
-
-python eval/train/evaluate.py "${args[@]}"
+python eval/train/evaluate.py --scores-out scoring/scores_train.json --details-out scoring/scores_train_details.json

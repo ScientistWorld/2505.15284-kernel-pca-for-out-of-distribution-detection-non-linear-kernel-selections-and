@@ -1,231 +1,269 @@
+"""Train-side (visible validation) evaluator for post-hoc OOD detection on CIFAR-10 (frozen ResNet-18 features).
+
+Every method lives in outputs/<method_name>/detector/ and must contain detector.py with
+    load(state_dir: str) -> object with .score(features: float32[N,512], logits: float32[N,10]) -> float[N]
+(higher score = more in-distribution). The evaluator, not the method, decides the inputs:
+
+  * Inputs are data/val_features.npz (the visible validation set: 5,000 CIFAR-10 test images
+    and 3,000 images from each visible OOD source listed in its group_names). The held-out
+    test uses the other 5,000 CIFAR-10 test images and different OOD sources, through exactly
+    this interface.
+  * Each detector runs in a separate `python -I` process (sandbox_runner.py) that receives the
+    features/logits shuffled and unlabeled, cannot open files outside its own detector folder,
+    and cannot start subprocesses. Labels are loaded only after every detector has returned.
+  * Every input is scored twice, in two different orders and chunk sizes; a detector whose
+    per-sample score depends on what else is in the batch (or is non-deterministic) fails.
+  * Storage is measured from the bytes of the detector folder (state + code), divided by a fixed
+    KNN feature bank (50,000 x 512 float32). Above STORAGE_CAP the run fails without scoring.
+  * Non-finite or mis-shaped scores, crashes, time-outs, missing required methods: the method
+    gets the worst value in every scored metric.
+
+Metrics (per OOD source, then averaged over the sources), all tie-aware:
+  avg_fpr95 / avg_fpr90: % of OOD accepted at the threshold that accepts >=95% / >=90% of ID;
+                         ties with the threshold count as accepted.
+  avg_auroc:            Mann-Whitney AUROC with average ranks for ties (x100).
+  avg_aupr_in:          average precision with ID as positive, ties grouped (x100).
+  detection_error:      min over thresholds of (FNR + FPR)/2 (x100).
+  storage_ratio_vs_knn: detector-folder bytes / 102,400,000.
+
+Writes scoring/scores_train.json (ranked) and scoring/scores_train_details.json (per-source
+breakdown and failure reasons; not ranked). Run with no arguments to score every method.
+"""
+from __future__ import annotations
+
 import argparse
-import hashlib
 import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
 from pathlib import Path
 
 import numpy as np
 
-
-REFERENCE_PATH = Path("scoring/reference.json")
-
-
-def fpr95(in_scores: np.ndarray, ood_scores: np.ndarray) -> float:
-    return fpr_at_tpr(in_scores, ood_scores, 95.0)
-
-
-def fpr_at_tpr(in_scores: np.ndarray, ood_scores: np.ndarray, tpr: float) -> float:
-    threshold = np.quantile(in_scores, 1.0 - tpr / 100.0)
-    return float((ood_scores > threshold).mean() * 100.0)
-
-
-def auroc(in_scores: np.ndarray, ood_scores: np.ndarray) -> float:
-    scores = np.concatenate([in_scores, ood_scores])
-    labels = np.concatenate(
-        [np.ones_like(in_scores, dtype=np.int64), np.zeros_like(ood_scores, dtype=np.int64)]
-    )
-    order = np.argsort(scores)
-    ranks = np.empty_like(order, dtype=np.float64)
-    ranks[order] = np.arange(1, len(scores) + 1)
-    pos_ranks = ranks[labels == 1].sum()
-    n_pos = len(in_scores)
-    n_neg = len(ood_scores)
-    auc = (pos_ranks - n_pos * (n_pos + 1) / 2.0) / (n_pos * n_neg)
-    return float(auc * 100.0)
+HERE = Path(__file__).resolve().parent
+HIDDEN = HERE.parents[1] / "data" / "val_features.npz"
+REQUIRED = HERE / "required_methods.json"
+RUNNER = HERE / "sandbox_runner.py"
+EXPERIMENT = "cifar10_resnet18_ood_detection"
+KNN_BANK_BYTES = 50_000 * 512 * 4
+STORAGE_CAP = 0.5
+TIMEOUT_SECONDS = 3 * 3600
+CHUNK_A, CHUNK_B = 1000, 337
+CONSISTENCY_RTOL = 1e-4
+WORST = {
+    "avg_fpr95": 100.0,
+    "avg_fpr90": 100.0,
+    "avg_auroc": 0.0,
+    "avg_aupr_in": 0.0,
+    "detection_error": 50.0,
+    "storage_ratio_vs_knn": 1.0,
+}
+NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.\-]*$")
+MAGIC = b"\nOOD_SCORES_PAYLOAD\n"
 
 
-def aupr_in(in_scores: np.ndarray, ood_scores: np.ndarray) -> float:
-    scores = np.concatenate([in_scores, ood_scores])
-    labels = np.concatenate(
-        [np.ones_like(in_scores, dtype=np.int64), np.zeros_like(ood_scores, dtype=np.int64)]
-    )
+# ----------------------------------------------------------------------------- metrics
+def fpr_at_tpr(id_scores: np.ndarray, ood_scores: np.ndarray, tpr: float) -> float:
+    """Threshold = largest t with fraction(ID >= t) >= tpr; FPR = fraction(OOD >= t)."""
+    ordered = np.sort(id_scores)[::-1]
+    k = int(np.ceil(tpr * len(ordered))) - 1
+    threshold = ordered[min(max(k, 0), len(ordered) - 1)]
+    return float(np.mean(ood_scores >= threshold) * 100.0)
+
+
+def auroc(id_scores: np.ndarray, ood_scores: np.ndarray) -> float:
+    from scipy.stats import rankdata
+
+    ranks = rankdata(np.concatenate([id_scores, ood_scores]), method="average")
+    n_id, n_ood = len(id_scores), len(ood_scores)
+    u = ranks[:n_id].sum() - n_id * (n_id + 1) / 2.0
+    return float(u / (n_id * n_ood) * 100.0)
+
+
+def aupr_in(id_scores: np.ndarray, ood_scores: np.ndarray) -> float:
+    scores = np.concatenate([id_scores, ood_scores])
+    labels = np.concatenate([np.ones(len(id_scores)), np.zeros(len(ood_scores))])
     order = np.argsort(-scores, kind="mergesort")
-    ranked_labels = labels[order]
-    positives_seen = np.cumsum(ranked_labels)
-    ranks = np.arange(1, len(ranked_labels) + 1)
-    precision_at_rank = positives_seen / ranks
-    return float((precision_at_rank * ranked_labels).sum() / max(ranked_labels.sum(), 1) * 100.0)
+    scores, labels = scores[order], labels[order]
+    last_of_tie = np.r_[np.nonzero(np.diff(scores))[0], len(scores) - 1]
+    tp = np.cumsum(labels)[last_of_tie]
+    fp = (last_of_tie + 1) - tp
+    precision = tp / (tp + fp)
+    recall = tp / labels.sum()
+    recall_prev = np.r_[0.0, recall[:-1]]
+    return float(np.sum((recall - recall_prev) * precision) * 100.0)
 
 
-def detection_error(in_scores: np.ndarray, ood_scores: np.ndarray) -> float:
-    in_sorted = np.sort(np.asarray(in_scores, dtype=np.float64))
-    ood_sorted = np.sort(np.asarray(ood_scores, dtype=np.float64))
-    thresholds = np.concatenate(
-        [
-            np.array([-np.inf, np.inf]),
-            in_sorted,
-            ood_sorted,
-        ]
-    )
-    unique_thresholds = np.unique(thresholds)
-    fnr = np.searchsorted(in_sorted, unique_thresholds, side="right") / max(len(in_sorted), 1)
-    ood_accepted = len(ood_sorted) - np.searchsorted(ood_sorted, unique_thresholds, side="right")
-    fpr = ood_accepted / max(len(ood_sorted), 1)
-    best = np.min(0.5 * (fnr + fpr))
-    return float(best * 100.0)
+def detection_error(id_scores: np.ndarray, ood_scores: np.ndarray) -> float:
+    """Accept iff score >= t, over every distinct t and t = +inf."""
+    id_sorted, ood_sorted = np.sort(id_scores), np.sort(ood_scores)
+    thresholds = np.r_[np.unique(np.concatenate([id_sorted, ood_sorted])), np.inf]
+    fnr = np.searchsorted(id_sorted, thresholds, side="left") / len(id_sorted)
+    fpr = (len(ood_sorted) - np.searchsorted(ood_sorted, thresholds, side="left")) / len(ood_sorted)
+    return float(np.min(0.5 * (fnr + fpr)) * 100.0)
 
 
-def experiment_name(run_dir: Path) -> str:
-    run_name = run_dir.name.lower()
-    if "svhn" in run_name:
-        return "cifar10_svhn_standard_ood_detection"
-    if "texture" in run_name or "dtd" in run_name:
-        return "cifar10_textures_standard_ood_detection"
-    return "cifar10_cifar100_standard_ood_detection"
-
-
-def known_experiments() -> set[str]:
-    if not REFERENCE_PATH.exists():
-        return set()
-    with REFERENCE_PATH.open() as handle:
-        reference = json.load(handle)
-    return set(reference.get("experiments", {}))
-
-
-def load_allowed_methods(path: Path) -> dict[str, set[str]] | None:
-    if not path.exists():
-        return None
-    with path.open() as handle:
-        scores = json.load(handle)
-    experiments = scores.get("experiments", scores)
-    allowed = {}
-    for experiment, payload in experiments.items():
-        if experiment.startswith("_") or not isinstance(payload, dict):
-            continue
-        methods = payload.get("results", payload)
-        if isinstance(methods, dict):
-            allowed[experiment] = {name for name in methods if not name.startswith("_")}
-    return allowed
-
-
-def discover_run_dirs() -> list[Path]:
-    experiments = known_experiments()
-    run_dirs = []
-    for run_dir in sorted(Path("outputs").glob("*")):
-        if not run_dir.is_dir():
-            continue
-        if not any(path.name.endswith("_scores.npz") for path in run_dir.glob("*.npz")):
-            continue
-        experiment = experiment_name(run_dir)
-        if experiments and experiment not in experiments:
-            continue
-        run_dirs.append(run_dir)
-    return run_dirs
-
-
-def split_indices(length: int, key: str) -> np.ndarray:
-    if length < 2:
-        raise ValueError(f"Need at least two scores to make a train/test split for {key}")
-    seed = int.from_bytes(hashlib.blake2b(key.encode("utf-8"), digest_size=8).digest(), "little")
-    rng = np.random.default_rng(seed)
-    order = rng.permutation(length)
-    return np.sort(order[: length // 2])
-
-
-def sliced(scores: np.ndarray, key: str) -> np.ndarray:
-    values = np.asarray(scores)
-    return values[split_indices(len(values), key)]
-
-
-def methods_from_archive(archive_path: Path) -> dict[str, dict[str, np.ndarray]]:
-    archive = np.load(archive_path)
-    keys = set(archive.files)
-    methods = {}
-    for key in archive.files:
-        if not key.endswith("_in"):
-            continue
-        name = key[: -len("_in")]
-        ood_key = f"{name}_ood"
-        storage_key = f"{name}_storage_mib"
-        if ood_key not in keys or storage_key not in keys:
-            continue
-        methods[name] = {
-            "in": archive[key],
-            "ood": archive[ood_key],
-            "storage_mib": archive[storage_key],
-        }
-    return methods
-
-
-def add_result(
-    results: dict,
-    experiment: str,
-    name: str,
-    in_scores: np.ndarray,
-    ood_scores: np.ndarray,
-    storage_mib: np.ndarray,
-) -> None:
-    metrics = {
-        "avg_fpr95": fpr95(in_scores, ood_scores),
-        "avg_fpr90": fpr_at_tpr(in_scores, ood_scores, 90.0),
-        "avg_auroc": auroc(in_scores, ood_scores),
-        "avg_aupr_in": aupr_in(in_scores, ood_scores),
-        "detection_error": detection_error(in_scores, ood_scores),
-        "_storage_mib": float(np.asarray(storage_mib)),
+def detection_metrics(id_scores: np.ndarray, ood_scores: np.ndarray) -> dict[str, float]:
+    return {
+        "fpr95": fpr_at_tpr(id_scores, ood_scores, 0.95),
+        "fpr90": fpr_at_tpr(id_scores, ood_scores, 0.90),
+        "auroc": auroc(id_scores, ood_scores),
+        "aupr_in": aupr_in(id_scores, ood_scores),
+        "detection_error": detection_error(id_scores, ood_scores),
     }
-    experiment_results = results.setdefault("experiments", {}).setdefault(experiment, {"results": {}})[
-        "results"
-    ]
-    if name in experiment_results:
-        raise ValueError(
-            f"Duplicate method '{name}' for experiment '{experiment}'. "
-            "Pass explicit run directories that contain one artifact per method name."
-        )
-    experiment_results[name] = metrics
 
 
-def add_storage_ratios(results: dict, experiment: str) -> None:
-    experiment_results = results["experiments"][experiment]["results"]
-    if "knn" not in experiment_results:
-        for metrics in experiment_results.values():
-            metrics.pop("_storage_mib", None)
-        return
-    knn_storage = max(experiment_results["knn"].get("_storage_mib", 0.0), 1e-12)
-    for metrics in experiment_results.values():
-        storage = metrics.pop("_storage_mib", None)
-        if storage is not None:
-            metrics["storage_ratio_vs_knn"] = float(storage / knn_storage)
+def summarize(scores: np.ndarray, is_id: np.ndarray, group: np.ndarray, names) -> tuple[dict, dict]:
+    id_scores = scores[is_id]
+    per_group = {}
+    for k, name in enumerate(names):
+        per_group[str(name)] = detection_metrics(id_scores, scores[group == k])
+    mean = lambda key: float(np.mean([m[key] for m in per_group.values()]))  # noqa: E731
+    averaged = {
+        "avg_fpr95": mean("fpr95"),
+        "avg_fpr90": mean("fpr90"),
+        "avg_auroc": mean("auroc"),
+        "avg_aupr_in": mean("aupr_in"),
+        "detection_error": mean("detection_error"),
+    }
+    return averaged, per_group
 
 
-def evaluate_run_dir(results: dict, run_dir: Path, allowed_methods: dict[str, set[str]] | None) -> None:
-    experiment = experiment_name(run_dir)
-    if allowed_methods is not None and experiment not in allowed_methods:
-        return
-    results.setdefault("experiments", {}).setdefault(experiment, {"results": {}})
-    allowed = allowed_methods.get(experiment) if allowed_methods else None
-    for archive_path in sorted(run_dir.glob("*_scores.npz")):
-        for name, arrays in methods_from_archive(archive_path).items():
-            if allowed is not None and name not in allowed:
-                continue
-            in_scores = sliced(arrays["in"], f"{run_dir}:in")
-            ood_scores = sliced(arrays["ood"], f"{run_dir}:ood")
-            add_result(results, experiment, name, in_scores, ood_scores, arrays["storage_mib"])
-    add_storage_ratios(results, experiment)
+# ----------------------------------------------------------------------------- running detectors
+def folder_bytes(path: Path) -> int:
+    total = 0
+    for root, dirs, files in os.walk(path, followlinks=True):
+        dirs[:] = [d for d in dirs if d != "__pycache__"]
+        for name in files:
+            try:
+                total += os.stat(os.path.join(root, name)).st_size
+            except OSError:
+                pass
+    return total
 
 
+def discover(outputs: Path) -> dict[str, Path]:
+    found = {}
+    if not outputs.is_dir():
+        return found
+    for entry in sorted(outputs.iterdir()):
+        det = entry / "detector"
+        if entry.is_dir() and NAME_RE.match(entry.name) and (det / "detector.py").is_file():
+            found[entry.name] = det
+    return found
+
+
+def required_methods() -> list[str]:
+    if not REQUIRED.exists():
+        return []
+    return list(json.loads(REQUIRED.read_text()).get(EXPERIMENT, []))
+
+
+def run_detector(det_dir: Path, features: np.ndarray, logits: np.ndarray, storage_cap: float | None = STORAGE_CAP) -> dict:
+    """Score features with the detector in det_dir. Returns dict(status, scores?, storage, reason?)."""
+    work = Path(tempfile.mkdtemp(prefix="oodeval_"))
+    try:
+        sandbox = work / "detector"
+        shutil.copytree(det_dir, sandbox, symlinks=False, ignore=shutil.ignore_patterns("__pycache__"))
+        storage = folder_bytes(sandbox) / KNN_BANK_BYTES
+        if storage_cap is not None and storage > storage_cap:
+            return {"status": "failed", "storage": storage,
+                    "reason": f"detector folder is {storage:.3f} x the KNN bank (cap {storage_cap})"}
+        n = len(features)
+        rng = np.random.default_rng(12345)
+        perm = rng.permutation(n)  # position i of the child's input holds sample perm[i]
+        order_a = np.arange(n)
+        order_b = np.random.default_rng(54321).permutation(n)
+        inp = work / "input.npz"
+        np.savez(inp, features=features[perm], logits=logits[perm], order_a=order_a, chunk_a=CHUNK_A,
+                 order_b=order_b, chunk_b=CHUNK_B)
+        try:
+            proc = subprocess.run([sys.executable, "-I", str(RUNNER), str(sandbox), str(inp)],
+                                  capture_output=True, timeout=TIMEOUT_SECONDS, cwd=str(work))
+        except subprocess.TimeoutExpired:
+            return {"status": "failed", "storage": storage, "reason": "timed out"}
+        stderr_tail = proc.stderr.decode(errors="replace")[-3000:]
+        pos = proc.stdout.rfind(MAGIC)
+        if proc.returncode != 0 or pos < 0:
+            return {"status": "failed", "storage": storage,
+                    "reason": f"detector process failed (rc={proc.returncode}): {stderr_tail}"}
+        import io
+
+        both = np.load(io.BytesIO(proc.stdout[pos + len(MAGIC):]), allow_pickle=False)
+        if both.shape != (2, n):
+            return {"status": "failed", "storage": storage, "reason": f"bad score payload shape {both.shape}"}
+        if not np.all(np.isfinite(both)):
+            return {"status": "failed", "storage": storage, "reason": "non-finite scores"}
+        a, b = both
+        spread = float(np.quantile(a, 0.99) - np.quantile(a, 0.01))
+        tol = CONSISTENCY_RTOL * max(spread, 1e-12) + 1e-9
+        gap = float(np.max(np.abs(a - b)))
+        if gap > tol:
+            return {"status": "failed", "storage": storage,
+                    "reason": f"per-sample scores change with batch order/size (max gap {gap:.3g} > {tol:.3g})"}
+        scores = np.empty(n, dtype=np.float64)
+        scores[perm] = a
+        return {"status": "ok", "storage": storage, "scores": scores}
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
+def failed_entry(reason: str) -> tuple[dict, dict]:
+    return dict(WORST), {"status": "failed", "reason": reason}
+
+
+# ----------------------------------------------------------------------------- main
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--run-dir", nargs="+")
+    parser.add_argument("--outputs", default="outputs")
     parser.add_argument("--scores-out", default="scoring/scores_train.json")
-    parser.add_argument("--allowed-methods-from")
+    parser.add_argument("--details-out", default="scoring/scores_train_details.json")
     args = parser.parse_args()
 
-    run_dirs = [Path(path) for path in args.run_dir] if args.run_dir else discover_run_dirs()
-    if not run_dirs:
-        raise FileNotFoundError(
-            "No score artifacts found. Pass run directories, e.g. "
-            "bash scripts/evaluate_train.sh outputs/cifar10_svhn_resnet18 outputs/cifar10_textures_resnet18"
-        )
+    methods = discover(Path(args.outputs))
+    names = sorted(set(methods) | set(required_methods()))
+    # Phase 1: run every detector on unlabeled inputs (labels are not loaded yet).
+    with np.load(HIDDEN) as data:
+        features = data["features"].astype(np.float32)
+        logits = data["logits"].astype(np.float32)
+    runs = {}
+    for name in names:
+        if name not in methods:
+            runs[name] = {"status": "failed", "reason": "no outputs/<name>/detector/detector.py"}
+            continue
+        try:
+            runs[name] = run_detector(methods[name], features, logits)
+        except Exception as exc:  # never let one method stop the others
+            runs[name] = {"status": "failed", "reason": f"evaluator error: {exc!r}"}
+        print(f"[train] {name}: {runs[name]['status']} {runs[name].get('reason', '')[:300]}", flush=True)
+    del features, logits
 
-    allowed_methods = load_allowed_methods(Path(args.allowed_methods_from)) if args.allowed_methods_from else None
-    results = {"_slice": "train", "experiments": {}}
-    for run_dir in run_dirs:
-        evaluate_run_dir(results, run_dir, allowed_methods)
+    # Phase 2: labels, metrics.
+    with np.load(HIDDEN) as data:
+        is_id, group, group_names = data["is_id"], data["group"], [str(g) for g in data["group_names"]]
+    results, details = {}, {}
+    for name in names:
+        run = runs[name]
+        if run["status"] != "ok":
+            results[name], details[name] = failed_entry(run["reason"])
+            if "storage" in run:
+                details[name]["storage_ratio_measured"] = run["storage"]
+            continue
+        averaged, per_group = summarize(run["scores"], is_id, group, group_names)
+        averaged["storage_ratio_vs_knn"] = float(run["storage"])
+        results[name] = averaged
+        details[name] = {"status": "ok", "per_source": per_group, "storage_bytes": int(run["storage"] * KNN_BANK_BYTES)}
 
-    output_path = Path(args.scores_out)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    with output_path.open("w") as handle:
-        json.dump(results, handle, indent=2, sort_keys=True)
-    print(json.dumps(results, indent=2, sort_keys=True))
+    payload = {"_slice": "train", "experiments": {EXPERIMENT: {"results": results}}}
+    for path, obj in ((Path(args.scores_out), payload), (Path(args.details_out), {"_slice": "train", EXPERIMENT: details})):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(path.name + ".tmp")
+        tmp.write_text(json.dumps(obj, indent=2, sort_keys=True))
+        tmp.replace(path)
+    print(json.dumps(payload, indent=2, sort_keys=True))
 
 
 if __name__ == "__main__":

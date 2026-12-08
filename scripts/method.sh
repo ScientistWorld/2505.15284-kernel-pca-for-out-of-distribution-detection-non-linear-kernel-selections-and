@@ -1,33 +1,10 @@
 #!/bin/bash
-# Run the paper's proposed method.
-#
-# This script trains/runs the paper's method using code in method/.
-#
-# Usage:
-#   bash scripts/method.sh
-
-set -e
-
+# Run the paper's method: Cosine-Gaussian KPCA with random Fourier features, fitted on CIFAR-10
+# training features of the frozen backbone (paper's CIFAR-10 setting: gamma=2, M=2048, ratio=0.8),
+# exported to outputs/kpca_rff/detector/, then scored on the visible validation set.
+# Extra arguments are passed to method.run_kpca (e.g. --approx nystrom --name kpca_nys).
+set -euo pipefail
 cd /home/user
-
-infer_output_dir() {
-  local previous=""
-  for arg in "$@"; do
-    if [ "$previous" = "--output-dir" ]; then
-      printf '%s\n' "$arg"
-      return
-    fi
-    case "$arg" in
-      --output-dir=*)
-        printf '%s\n' "${arg#--output-dir=}"
-        return
-        ;;
-    esac
-    previous="$arg"
-  done
-  printf '%s\n' "outputs/cifar10_cifar100"
-}
-
-EVAL_DIR="${RUN_DIR:-$(infer_output_dir "$@")}"
-python -m method.run_cifar_kpca "$@"
-ALLOW_MISSING_KNN=1 bash scripts/evaluate.sh "$EVAL_DIR"
+bash scripts/build_features.sh
+python -m method.run_kpca --name kpca_rff --approx rff --gamma 2 --M 2048 --exp-var 0.8 --seed 0 "$@"
+bash scripts/evaluate.sh

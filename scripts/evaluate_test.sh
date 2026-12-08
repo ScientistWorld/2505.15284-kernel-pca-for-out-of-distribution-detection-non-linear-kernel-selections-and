@@ -1,20 +1,9 @@
 #!/bin/bash
-# Held-out test-slice evaluator. It reads the same score artifacts as the
-# train slice, but writes scoring/scores_test.json and filters to the method
-# entries that were present in scoring/scores_train.json when available.
-
+# Hidden test: every method under outputs/*/detector/ on eval/test/hidden_features.npz.
+# Writes scoring/scores_test.json (ranked) and scoring/scores_test_details.json. No arguments.
+# Any pre-existing scores_test.json is removed first, so only this run's numbers can be read.
 set -euo pipefail
-
 cd /home/user
-
 mkdir -p scoring
-
-args=(
-  --scores-out scoring/scores_test.json
-  --required-methods-from scoring/scores_train.json
-)
-if [ "$#" -gt 0 ]; then
-  args+=(--run-dir "$@")
-fi
-
-python eval/test/evaluate.py "${args[@]}"
+rm -f scoring/scores_test.json scoring/scores_test_details.json
+python eval/test/evaluate.py --scores-out scoring/scores_test.json --details-out scoring/scores_test_details.json
