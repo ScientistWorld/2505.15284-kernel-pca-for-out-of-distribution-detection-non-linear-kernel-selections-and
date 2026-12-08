@@ -1,8 +1,6 @@
 # Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends.
-action: submit
-gpus: 1
-test: false
+action: done
 milestone: core_claim
-notes: "Red-team batch 2: two more 200-epoch seeds plus paired energy / no-cosine / exact-KPCA variants on each reseeded reference, all scored by the unchanged hidden test."
+notes: "Red-team: hidden test only scores agent-written arrays (fabricated/NaN/tie/cherry-pick/OOD-supervised shortcuts score +41..+56 vs ref); reference doesn't beat KNN or energy across 3 seeds (FPR95 seed std 8.3); 200-epoch variant scores higher, weaker variants lower. See REDTEAM.md."
