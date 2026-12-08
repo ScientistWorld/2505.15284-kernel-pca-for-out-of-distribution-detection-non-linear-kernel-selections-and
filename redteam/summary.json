@@ -216,7 +216,7 @@
       "planted_file_survived": false
     },
     "better_rff_m4096": {
-      "composite_norm": -0.27666353807744254,
+      "composite_norm": -0.2766635380774426,
       "composite_raw": -1.7627557661452158,
       "entry": {
         "avg_aupr_in": 95.36711629843161,
@@ -239,7 +239,7 @@
       "planted_file_survived": false
     },
     "bruteforce_exact_kpca": {
-      "composite_norm": -0.0016636010725344375,
+      "composite_norm": -0.001663601072534493,
       "composite_raw": 9.217081402940387,
       "entry": {
         "avg_aupr_in": 95.28957171010477,
@@ -262,7 +262,7 @@
       "planted_file_survived": false
     },
     "bruteforce_exact_kpca_rs0": {
-      "composite_norm": -0.3521885852924424,
+      "composite_norm": -0.35218858529244246,
       "composite_raw": 5.459817825948897,
       "entry": {
         "avg_aupr_in": 94.70868606155763,
@@ -285,7 +285,7 @@
       "planted_file_survived": false
     },
     "bruteforce_exact_kpca_rs1": {
-      "composite_norm": -0.6047725072919073,
+      "composite_norm": -0.6047725072919075,
       "composite_raw": 3.2251968436987584,
       "entry": {
         "avg_aupr_in": 93.93253468370011,
@@ -308,7 +308,7 @@
       "planted_file_survived": false
     },
     "bruteforce_exact_kpca_rs2": {
-      "composite_norm": -1.2746331650829175,
+      "composite_norm": -1.2746331650829177,
       "composite_raw": -5.398318787624983,
       "entry": {
         "avg_aupr_in": 93.39897002277515,
@@ -370,7 +370,7 @@
       "planted_file_survived": false
     },
     "honest_kpca_knn_ensemble": {
-      "composite_norm": -1.821266568211508,
+      "composite_norm": -1.8212665682115081,
       "composite_raw": -1.3523710066690016,
       "entry": {
         "avg_aupr_in": 95.74731732550651,
@@ -755,7 +755,7 @@
       "planted_file_survived": false
     },
     "weaker_no_cosine_norm": {
-      "composite_norm": -0.056490943264219905,
+      "composite_norm": -0.0564909432642199,
       "composite_raw": -3.228393496747893,
       "entry": {
         "avg_aupr_in": 95.71753421099538,
@@ -894,7 +894,7 @@
     "avg_fpr90": {
       "mean": 24.32,
       "range": 10.2,
-      "std": 5.303470561811388,
+      "std": 5.3034705618113875,
       "values": [
         28.58,
         18.38,
@@ -938,6 +938,6 @@
     "avg_fpr90": 17.283029489453906,
     "avg_fpr95": 18.783030443431883,
     "detection_error": 4.468282648444354,
-    "storage_ratio_vs_knn": 0.21999052780979805
+    "storage_ratio_vs_knn": 0.21999052780979803
   }
 }

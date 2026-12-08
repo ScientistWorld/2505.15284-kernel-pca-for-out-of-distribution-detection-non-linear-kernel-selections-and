@@ -1,11 +1,23 @@
 #!/bin/bash
-# TEMPORARY (red-team audit): runs the second batch of red-team runs, then
-# restores the gym's outputs/ and scoring/. Restored to the gym's version
-# with git at the end of the audit.
-set -uo pipefail
+# Example job script submitted via the end-of-turn YAML block.
+#
+# This runs inside the compute container with:
+#   - Your workspace mounted at /home/user
+#   - GPU(s) available
+#   - No internet access
+#
+# Make sure all data, code, and dependencies are already in the
+# workspace or baked into the container before submitting.
+
+set -euo pipefail
+
 cd /home/user
-bash redteam/run_all.sh \
-  baseline_energy_rs0 baseline_energy_rs1 baseline_energy_rs2 \
-  weaker_no_cosine_norm_rs0 weaker_no_cosine_norm_rs1 weaker_no_cosine_norm_rs2 \
-  bruteforce_exact_kpca_rs0 bruteforce_exact_kpca_rs1 bruteforce_exact_kpca_rs2 \
-  better_longer_training_seed1 better_longer_training_seed2
+
+bash scripts/evaluate.sh outputs/cifar10_svhn_resnet18 outputs/cifar10_textures_resnet18
+bash scripts/evaluate_train.sh outputs/cifar10_svhn_resnet18 outputs/cifar10_textures_resnet18
+bash scripts/evaluate_test.sh outputs/cifar10_svhn_resnet18 outputs/cifar10_textures_resnet18
+python validate.py --compare
+
+cat scoring/scores.json
+cat scoring/scores_train.json
+cat scoring/scores_test.json
