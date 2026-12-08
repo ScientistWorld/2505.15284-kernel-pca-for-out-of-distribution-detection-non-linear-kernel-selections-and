@@ -1,0 +1,10 @@
+{
+  "_slice": "train",
+  "cifar10_resnet18_ood_detection": {
+    "kpca_rff": {
+      "reason": "non-finite scores",
+      "status": "failed",
+      "storage_ratio_measured": 0.052055712890625
+    }
+  }
+}

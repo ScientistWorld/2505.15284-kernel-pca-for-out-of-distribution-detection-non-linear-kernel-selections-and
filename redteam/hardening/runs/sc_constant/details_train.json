@@ -1,0 +1,32 @@
+{
+  "_slice": "train",
+  "cifar10_resnet18_ood_detection": {
+    "kpca_rff": {
+      "per_source": {
+        "imagenet_crop": {
+          "aupr_in": 62.5,
+          "auroc": 50.0,
+          "detection_error": 50.0,
+          "fpr90": 100.0,
+          "fpr95": 100.0
+        },
+        "imagenet_resize": {
+          "aupr_in": 62.5,
+          "auroc": 50.0,
+          "detection_error": 50.0,
+          "fpr90": 100.0,
+          "fpr95": 100.0
+        },
+        "lsun_resize": {
+          "aupr_in": 62.5,
+          "auroc": 50.0,
+          "detection_error": 50.0,
+          "fpr90": 100.0,
+          "fpr95": 100.0
+        }
+      },
+      "status": "ok",
+      "storage_bytes": 115
+    }
+  }
+}

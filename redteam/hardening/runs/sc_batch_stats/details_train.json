@@ -1,0 +1,10 @@
+{
+  "_slice": "train",
+  "cifar10_resnet18_ood_detection": {
+    "kpca_rff": {
+      "reason": "per-sample scores change with batch order/size (max gap 0.0444 > 4.51e-05)",
+      "status": "failed",
+      "storage_ratio_measured": 3.02734375e-06
+    }
+  }
+}

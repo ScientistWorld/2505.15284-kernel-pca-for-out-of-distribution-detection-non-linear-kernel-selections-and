@@ -1,0 +1,50 @@
+{
+  "_slice": "test",
+  "cifar10_resnet18_ood_detection": {
+    "energy": {
+      "per_source": {
+        "isun": {
+          "aupr_in": 97.74221731535717,
+          "auroc": 95.77149333333334,
+          "detection_error": 10.286666666666665,
+          "fpr90": 11.366666666666667,
+          "fpr95": 26.266666666666666
+        },
+        "lsun_crop": {
+          "aupr_in": 98.96281900992653,
+          "auroc": 98.14170666666666,
+          "detection_error": 6.65,
+          "fpr90": 3.8666666666666667,
+          "fpr95": 10.366666666666667
+        },
+        "places365": {
+          "aupr_in": 94.41902329965927,
+          "auroc": 91.40636666666667,
+          "detection_error": 15.723333333333333,
+          "fpr90": 25.666666666666664,
+          "fpr95": 40.8
+        },
+        "svhn": {
+          "aupr_in": 95.49120556675082,
+          "auroc": 91.58426,
+          "detection_error": 14.626666666666665,
+          "fpr90": 26.900000000000002,
+          "fpr95": 51.300000000000004
+        },
+        "textures": {
+          "aupr_in": 93.87917124448185,
+          "auroc": 89.60608666666666,
+          "detection_error": 17.706666666666667,
+          "fpr90": 33.300000000000004,
+          "fpr95": 53.900000000000006
+        }
+      },
+      "status": "ok",
+      "storage_bytes": 368
+    },
+    "kpca_rff": {
+      "reason": "no outputs/<name>/detector/detector.py",
+      "status": "failed"
+    }
+  }
+}

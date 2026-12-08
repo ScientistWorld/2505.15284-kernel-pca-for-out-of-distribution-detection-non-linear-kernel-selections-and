@@ -1,0 +1,113 @@
+{
+  "_slice": "train",
+  "cifar10_resnet18_ood_detection": {
+    "energy": {
+      "per_source": {
+        "imagenet_crop": {
+          "aupr_in": 98.45408151086193,
+          "auroc": 97.1108,
+          "detection_error": 7.89,
+          "fpr90": 5.866666666666666,
+          "fpr95": 16.166666666666664
+        },
+        "imagenet_resize": {
+          "aupr_in": 96.43451694580425,
+          "auroc": 93.35632000000001,
+          "detection_error": 13.01,
+          "fpr90": 21.066666666666666,
+          "fpr95": 41.3
+        },
+        "lsun_resize": {
+          "aupr_in": 97.85725532815641,
+          "auroc": 95.92055333333333,
+          "detection_error": 9.703333333333333,
+          "fpr90": 10.8,
+          "fpr95": 24.833333333333332
+        }
+      },
+      "status": "ok",
+      "storage_bytes": 368
+    },
+    "kpca_rff": {
+      "per_source": {
+        "imagenet_crop": {
+          "aupr_in": 96.96738195572551,
+          "auroc": 94.76815333333334,
+          "detection_error": 11.956666666666667,
+          "fpr90": 15.6,
+          "fpr95": 31.0
+        },
+        "imagenet_resize": {
+          "aupr_in": 96.49882191630661,
+          "auroc": 94.03254666666668,
+          "detection_error": 13.063333333333333,
+          "fpr90": 18.099999999999998,
+          "fpr95": 32.766666666666666
+        },
+        "lsun_resize": {
+          "aupr_in": 98.1762317761889,
+          "auroc": 96.78027999999999,
+          "detection_error": 8.973333333333333,
+          "fpr90": 8.133333333333333,
+          "fpr95": 18.266666666666666
+        }
+      },
+      "status": "ok",
+      "storage_bytes": 5329985
+    },
+    "msp": {
+      "per_source": {
+        "imagenet_crop": {
+          "aupr_in": 96.36190870942406,
+          "auroc": 92.8608,
+          "detection_error": 12.703333333333333,
+          "fpr90": 25.233333333333334,
+          "fpr95": 50.4
+        },
+        "imagenet_resize": {
+          "aupr_in": 94.90436675587107,
+          "auroc": 90.32878,
+          "detection_error": 16.083333333333332,
+          "fpr90": 35.43333333333333,
+          "fpr95": 60.16666666666667
+        },
+        "lsun_resize": {
+          "aupr_in": 96.16519056659762,
+          "auroc": 92.49709333333334,
+          "detection_error": 13.246666666666668,
+          "fpr90": 27.133333333333333,
+          "fpr95": 52.233333333333334
+        }
+      },
+      "status": "ok",
+      "storage_bytes": 370
+    },
+    "pca": {
+      "per_source": {
+        "imagenet_crop": {
+          "aupr_in": 52.94474454770744,
+          "auroc": 35.07566,
+          "detection_error": 49.96333333333334,
+          "fpr90": 95.1,
+          "fpr95": 97.23333333333333
+        },
+        "imagenet_resize": {
+          "aupr_in": 67.066368880893,
+          "auroc": 55.30573333333333,
+          "detection_error": 46.096666666666664,
+          "fpr90": 86.0,
+          "fpr95": 92.10000000000001
+        },
+        "lsun_resize": {
+          "aupr_in": 69.05659703555476,
+          "auroc": 55.5194,
+          "detection_error": 45.483333333333334,
+          "fpr90": 88.33333333333333,
+          "fpr95": 94.96666666666667
+        }
+      },
+      "status": "ok",
+      "storage_bytes": 44118
+    }
+  }
+}

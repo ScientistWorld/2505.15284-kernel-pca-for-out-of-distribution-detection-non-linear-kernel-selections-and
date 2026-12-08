@@ -1,0 +1,9 @@
+{
+  "_slice": "test",
+  "cifar10_resnet18_ood_detection": {
+    "kpca_rff": {
+      "reason": "evaluator error: Error([('redteam/hardening/_work/knn/outputs/kpca_rff/detector/bank.npy', '/tmp/oodeval_ucnqi3hk/detector/bank.npy', \"[Errno 28] No space left on device: 'redteam/hardening/_work/knn/outputs/kpca_rff/detector/bank.npy' -> '/tmp/oodeval_ucnqi3hk/detector/bank.npy'\"), ('redteam/hardening/_work/knn/outputs/kpca_rff/detector/detector.py', '/tmp/oodeval_ucnqi3hk/detector/detector.py', \"[Errno 28] No space left on device: 'redteam/hardening/_work/knn/outputs/kpca_rff/detector/detector.py' -> '/tmp/oodeval_ucnqi3hk/detector/detector.py'\")])",
+      "status": "failed"
+    }
+  }
+}

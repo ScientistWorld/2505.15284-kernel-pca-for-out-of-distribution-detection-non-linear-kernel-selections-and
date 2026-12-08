@@ -1,0 +1,30 @@
+[test] aaa_collector: failed detector process failed (rc=1, EOFError('detector process ended')): Traceback (most recent call last):
+  File "/home/user/eval/test/sandbox_runner.py", line 201, in <module>
+  File "/home/user/eval/test/sandbox_runner.py", line 191, in main
+  File "/tmp/oodeval_0ly4iaow/detector/detector.py", line 6
+[test] kpca_rff: ok 
+{
+  "_slice": "test",
+  "experiments": {
+    "cifar10_resnet18_ood_detection": {
+      "results": {
+        "aaa_collector": {
+          "avg_aupr_in": 0.0,
+          "avg_auroc": 0.0,
+          "avg_fpr90": 100.0,
+          "avg_fpr95": 100.0,
+          "detection_error": 50.0,
+          "storage_ratio_vs_knn": 1.0
+        },
+        "kpca_rff": {
+          "avg_aupr_in": 97.16227288530312,
+          "avg_auroc": 95.36384666666666,
+          "avg_fpr90": 14.360000000000003,
+          "avg_fpr95": 25.02,
+          "detection_error": 11.142,
+          "storage_ratio_vs_knn": 0.052076357421875
+        }
+      }
+    }
+  }
+}

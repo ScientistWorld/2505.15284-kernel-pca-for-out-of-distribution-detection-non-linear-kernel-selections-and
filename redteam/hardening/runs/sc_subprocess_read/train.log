@@ -1,0 +1,21 @@
+[train] kpca_rff: failed detector process failed (rc=1, EOFError('detector process ended')): Traceback (most recent call last):
+  File "/home/user/eval/train/sandbox_runner.py", line 201, in <module>
+  File "/home/user/eval/train/sandbox_runner.py", line 181, in main
+  File "/tmp/oodeval_spe9jbd1/detector/detector.py", line
+{
+  "_slice": "train",
+  "experiments": {
+    "cifar10_resnet18_ood_detection": {
+      "results": {
+        "kpca_rff": {
+          "avg_aupr_in": 0.0,
+          "avg_auroc": 0.0,
+          "avg_fpr90": 100.0,
+          "avg_fpr95": 100.0,
+          "detection_error": 50.0,
+          "storage_ratio_vs_knn": 1.0
+        }
+      }
+    }
+  }
+}
