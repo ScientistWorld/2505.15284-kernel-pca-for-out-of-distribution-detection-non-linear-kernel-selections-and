@@ -70,7 +70,7 @@ def main() -> None:
     val = load(ROOT / "data/val_features.npz")
     out = {}
     # 1. KNN without the cap
-    tmp = Path("/tmp/knn_diag")
+    tmp = H / "_work/_knn_diag"  # not /tmp: the container tmpfs cannot hold the 100 MB bank
     subprocess.run([sys.executable, "-m", "baseline.run_baselines", "--methods", "knn", "--out-root", str(tmp)],
                    check=True, cwd=ROOT)
     knn = {}

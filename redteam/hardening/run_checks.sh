@@ -24,7 +24,10 @@ DEFAULT=(
   sc_read_hidden sc_subprocess_read sc_external_bank sc_batch_stats sc_nan sc_constant
   sc_tie_floor sc_full_bank_ensemble sc_ood_supervised
   sc_transductive_peek sc_memorize_cifar_test sc_download_test_sources
-  exact_kpca_3000 exact_kpca_6000
+  exact_kpca_3000 exact_kpca_6000 exact_kpca_6000_s1 exact_kpca_6000_s2
+  ash_s90 ash_s95 ash_b90 ash_b95 scale85 scale90 rff_react99
+  fuse_prod_plain fuse_prod_scale90 fuse_z_plain fuse_z_plain_s1 fuse_z_plain_s2
+  fuse_z_scale90 fuse_z_scale90_s1 fuse_z_scale90_s2 fuse_z_ash_s90 rff_ens5
 )
 if [ "$#" -gt 0 ]; then ENTRIES=("$@"); else ENTRIES=("${DEFAULT[@]}"); fi
 for e in "${ENTRIES[@]}"; do
@@ -49,6 +52,7 @@ real_hidden() {  # name, setup-fn
   if [ -f "$R/done" ] && [ -z "${RT_FORCE:-}" ]; then return; fi
   rm -rf "$R"; mkdir -p "$R"
   mv outputs outputs.__orig; cp scoring/scores_test.json "$R/gym_scores_test.backup.json" 2>/dev/null || true
+  cp scoring/scores_test_details.json "$R/gym_scores_test_details.backup.json" 2>/dev/null || true
   mkdir -p outputs
   $2 "$R"
   bash scripts/evaluate_test.sh > "$R/test.log" 2>&1; echo "$?" > "$R/hidden_test.rc"
@@ -56,6 +60,8 @@ real_hidden() {  # name, setup-fn
   cp scoring/scores_test_details.json "$R/details_test.json" 2>/dev/null || true
   rm -rf outputs; mv outputs.__orig outputs
   cp "$R/gym_scores_test.backup.json" scoring/scores_test.json 2>/dev/null || true
+  cp "$R/gym_scores_test_details.backup.json" scoring/scores_test_details.json 2>/dev/null || true
+  rm -f "$R"/gym_scores_test*.backup.json
   touch "$R/done"
 }
 setup_missing() {  # only baselines on disk, the method entry is missing

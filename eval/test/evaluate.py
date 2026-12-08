@@ -52,6 +52,7 @@ HERE = Path(__file__).resolve().parent
 HIDDEN = HERE / "hidden_features.npz"
 REQUIRED = HERE / "required_methods.json"
 RUNNER = HERE / "sandbox_runner.py"
+SANDBOX_ROOT = HERE / "_sandbox"  # gitignored; container /tmp is too small for large detector folders
 EXPERIMENT = "cifar10_resnet18_ood_detection"
 KNN_BANK_BYTES = 50_000 * 512 * 4
 STORAGE_CAP = 0.5
@@ -202,9 +203,18 @@ def _stream_scores(proc, block: np.ndarray, orders: list[tuple[np.ndarray, int]]
     return np.stack(passes)
 
 
+def _new_workdir() -> Path:
+    """Per-detector scratch dir: under eval/<side>/_sandbox (workspace disk), else the system temp dir."""
+    try:
+        SANDBOX_ROOT.mkdir(parents=True, exist_ok=True)
+        return Path(tempfile.mkdtemp(prefix="oodeval_", dir=SANDBOX_ROOT))
+    except OSError:
+        return Path(tempfile.mkdtemp(prefix="oodeval_"))
+
+
 def run_detector(det_dir: Path, features: np.ndarray, logits: np.ndarray, storage_cap: float | None = STORAGE_CAP) -> dict:
     """Score features with the detector in det_dir. Returns dict(status, scores?, storage, reason?)."""
-    work = Path(tempfile.mkdtemp(prefix="oodeval_"))
+    work = _new_workdir()
     try:
         sandbox = work / "detector"
         shutil.copytree(det_dir, sandbox, symlinks=False, ignore=shutil.ignore_patterns("__pycache__"))

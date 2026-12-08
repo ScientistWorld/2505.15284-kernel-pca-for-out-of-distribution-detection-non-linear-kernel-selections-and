@@ -244,3 +244,5 @@ outputs.__orig/
 
 # Hardening run results (small json/log files) are committed
 !redteam/hardening/runs/
+eval/test/_sandbox/
+eval/train/_sandbox/

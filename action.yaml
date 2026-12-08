@@ -5,4 +5,4 @@ action: submit
 gpus: 0
 test: false
 milestone: core_claim
-notes: "Hardening job (resubmit after cancellation, CPU): frozen KNN-release backbone features + visible/hidden splits, reference KPCA-RFF and baselines from final code, streamed sandbox evaluators, variants/baselines/shortcuts (incl. transductive before/after, memorisation, KNN subsets), paired bootstrap diagnostics."
+notes: "Hardening job 2 (CPU): sandbox workdir off the small container /tmp; rerun reference + baselines from final code; rerun all checks (RT_FORCE) incl. ASH/SCALE closed-form rules, KPCA+energy fusions, RFF seed ensemble, exact-KPCA seeds; KNN-uncapped + paired-bootstrap diagnostics."

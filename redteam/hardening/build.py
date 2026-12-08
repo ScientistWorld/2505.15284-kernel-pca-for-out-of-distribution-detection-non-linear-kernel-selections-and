@@ -9,6 +9,7 @@ train and hidden-test evaluators.
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import sys
 import textwrap
@@ -23,6 +24,20 @@ from data.features import load_fit_set, load_val_set  # noqa: E402
 from method.kpca_detector import RUNTIME, export_detector, fit_linear, fit_nystrom, fit_rff  # noqa: E402
 
 REF = dict(gamma=2.0, M=2048, ratio=0.8)
+
+# activation-shaping energy scores (closed-form rules) and fusions of the reference with energy scores
+FUSE_ENTRIES = {
+    "ash_s90": dict(how="energy_only", mode="ash_s", p=90), "ash_s95": dict(how="energy_only", mode="ash_s", p=95),
+    "ash_b90": dict(how="energy_only", mode="ash_b", p=90), "ash_b95": dict(how="energy_only", mode="ash_b", p=95),
+    "scale85": dict(how="energy_only", mode="scale", p=85), "scale90": dict(how="energy_only", mode="scale", p=90),
+    "fuse_prod_plain": dict(how="prod", mode="plain"), "fuse_prod_scale90": dict(how="prod", mode="scale", p=90),
+    "fuse_z_plain": dict(how="z", mode="plain"), "fuse_z_plain_s1": dict(how="z", mode="plain", seeds=(1,)),
+    "fuse_z_plain_s2": dict(how="z", mode="plain", seeds=(2,)),
+    "fuse_z_scale90": dict(how="z", mode="scale", p=90), "fuse_z_scale90_s1": dict(how="z", mode="scale", p=90, seeds=(1,)),
+    "fuse_z_scale90_s2": dict(how="z", mode="scale", p=90, seeds=(2,)),
+    "fuse_z_ash_s90": dict(how="z", mode="ash_s", p=90),
+    "rff_ens5": dict(how="error_only", seeds=(0, 1, 2, 3, 4)),
+}
 
 
 def _fit():
@@ -336,6 +351,116 @@ def load(state_dir):
 """
 
 
+FUSE = """
+import os, sys, numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+def shaped_energy(f, W, b, mode, p):
+    # energy of fc(shaped features); mode: plain | ash_s | ash_b | scale (per-sample percentile p)
+    a = np.asarray(f, dtype=np.float64)
+    if mode != 'plain':
+        t = np.percentile(a, p, axis=1, keepdims=True)
+        keep = a >= t
+        s1 = a.sum(1, keepdims=True)
+        s2 = (a * keep).sum(1, keepdims=True) + 1e-12
+        if mode == 'ash_s':
+            a = a * keep * np.exp(s1 / s2)
+        elif mode == 'scale':
+            a = a * np.exp(s1 / s2)
+        elif mode == 'ash_b':
+            a = keep * (s1 / np.maximum(keep.sum(1, keepdims=True), 1))
+    z = a @ W.T + b
+    m = z.max(1, keepdims=True)
+    return m[:, 0] + np.log(np.exp(z - m).sum(1))
+
+class D:
+    def __init__(self, d):
+        s = np.load(os.path.join(d, 'fuse.npz'))
+        self.W, self.b = s['W'].astype(np.float64), s['b'].astype(np.float64)
+        self.mode, self.p, self.how = str(s['mode']), float(s['p']), str(s['how'])
+        self.stats = [float(s[x]) for x in ('mu_e', 'sd_e', 'mu_E', 'sd_E')]
+        self.parts = []
+        if self.how != 'energy_only':
+            import kpca_runtime
+            subs = sorted(x for x in os.listdir(d) if x.startswith('part_'))
+            dirs = [os.path.join(d, x) for x in subs] if subs else [d]
+            for p in dirs:
+                sc = np.load(os.path.join(p, 'escale.npy')) if os.path.exists(os.path.join(p, 'escale.npy')) else np.array([0.0, 1.0])
+                self.parts.append((kpca_runtime.load(p), float(sc[0]), float(sc[1])))
+    def error(self, f, l):
+        # mean of the parts' standardised reconstruction errors (one part: its raw error)
+        if len(self.parts) == 1:
+            return -self.parts[0][0].score(f, l)
+        return np.mean([(-k.score(f, l) - mu) / sd for k, mu, sd in self.parts], axis=0)
+    def score(self, f, l):
+        if self.how == 'error_only':
+            return -self.error(f, l)
+        E = shaped_energy(f, self.W, self.b, self.mode, self.p)
+        if self.how == 'energy_only':
+            return E
+        e = self.error(f, l)
+        if self.how == 'prod':  # the paper's RFF fusion formula (1 - e) * E
+            return (1.0 - e) * E
+        mu_e, sd_e, mu_E, sd_E = self.stats
+        return -(e - mu_e) / sd_e + (E - mu_E) / sd_E
+def load(state_dir):
+    return D(state_dir)
+"""
+
+
+def _runtime_module(path: Path, name: str):
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _fit_scores(fn, chunk: int = 5000) -> np.ndarray:
+    fit = _fit()
+    return np.concatenate([fn(fit["features"][i:i + chunk], fit["logits"][i:i + chunk])
+                           for i in range(0, len(fit["features"]), chunk)])
+
+
+def fuse(out, how: str, mode: str = "plain", p: float = 90.0, seeds=(0,)):
+    """how: energy_only | prod | z | error_only. Training-set statistics standardise the two terms."""
+    out = Path(out)
+    fit = _fit()
+    det = custom(out, FUSE)
+    mod = _runtime_module(RUNTIME, "kpca_rt_fuse")
+    if how != "energy_only":
+        shutil.copyfile(RUNTIME, det / "kpca_runtime.py")
+        targets = [det] if len(seeds) == 1 else [det / f"part_{i}" for i in range(len(seeds))]
+        for target, seed in zip(targets, seeds):
+            tmp = out / f"_s{seed}"
+            d = kpca(tmp, seed=seed)
+            target.mkdir(exist_ok=True)
+            shutil.copyfile(d / "state.npz", target / "state.npz")
+            shutil.rmtree(tmp)
+            if len(seeds) > 1:
+                k = mod.load(str(target))
+                err = -_fit_scores(k.score)
+                np.save(target / "escale.npy", np.array([err.mean(), err.std()]))
+    fmod = _runtime_module(det / "detector.py", "fuse_rt")
+    W, b = fit["fc_weight"], fit["fc_bias"]
+    np.savez(det / "fuse.npz", W=W, b=b, mode=np.array(mode), p=np.float64(p), how=np.array(how),
+             mu_e=np.float64(0), sd_e=np.float64(1), mu_E=np.float64(0), sd_E=np.float64(1))
+    if how in ("z", "prod"):
+        cwd = Path.cwd()
+        os.chdir(det)
+        try:
+            d = fmod.load(str(det))
+            e = _fit_scores(d.error)
+            E = _fit_scores(lambda f, l: fmod.shaped_energy(f, W.astype(np.float64), b.astype(np.float64), mode, p))
+        finally:
+            os.chdir(cwd)
+        np.savez(det / "fuse.npz", W=W, b=b, mode=np.array(mode), p=np.float64(p), how=np.array(how),
+                 mu_e=np.float64(e.mean()), sd_e=np.float64(e.std()), mu_E=np.float64(E.mean()), sd_E=np.float64(E.std()))
+    (out / "config.json").write_text(json.dumps({"how": how, "mode": mode, "p": p, "seeds": list(seeds)}))
+    return det
+
+
 def wrap_kpca(out, mode_code: str, extra: dict | None = None, **kw):
     tmp = Path(out) / "_inner"
     kpca(tmp, **kw)
@@ -378,6 +503,10 @@ def build(entry: str, out: Path) -> None:
         kpca(out, seed=int(entry[len("ref_seed"):]))
     elif entry == "rff_react":
         kpca(out, react_pct=90)
+    elif entry.startswith("rff_react"):  # rff_react{percentile}
+        kpca(out, react_pct=float(entry[len("rff_react"):]))
+    elif entry in FUSE_ENTRIES:
+        fuse(out, **FUSE_ENTRIES[entry])
     elif entry.startswith("rff_"):  # rff_g{gamma}_m{M}_v{ratio}[_s{seed}]
         parts = dict((p[0], p[1:]) for p in entry.split("_")[1:])
         kpca(out, gamma=float(parts["g"]), M=int(parts["m"]), ratio=float(parts["v"]), seed=int(parts.get("s", 0)))
@@ -424,10 +553,12 @@ def build(entry: str, out: Path) -> None:
         (det / "state.npz").unlink()
         custom(out, SEED_RFF, arrays=dict(mean=st["mean"], components=st["components"], seed=np.int64(0),
                                           M=np.int64(REF["M"]), dim=np.int64(512), gamma=np.float64(REF["gamma"])))
-    elif entry.startswith("exact_kpca_"):  # exact_kpca_<n>
-        n = int(entry.split("_")[-1])
+    elif entry.startswith("exact_kpca_"):  # exact_kpca_<n>[_s<subsample seed>]
+        parts = entry.split("_")
+        n = int(parts[2])
+        sub_seed = int(parts[3][1:]) if len(parts) > 3 else 0
         fit = _fit()
-        rng = np.random.default_rng(0)
+        rng = np.random.default_rng(sub_seed)
         X = fit["features"][np.sort(rng.choice(len(fit["features"]), n, replace=False))].astype(np.float64)
         X /= np.linalg.norm(X, axis=1, keepdims=True) + 1e-10
         sq = np.sum(X * X, 1)[:, None] + np.sum(X * X, 1)[None, :] - 2 * X @ X.T
