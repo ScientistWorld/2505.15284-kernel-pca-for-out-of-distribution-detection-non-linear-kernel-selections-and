@@ -1,7 +1,7 @@
 [test] kpca_rff: failed detector process failed (rc=1, EOFError('detector process ended')): Traceback (most recent call last):
   File "/home/user/eval/test/sandbox_runner.py", line 201, in <module>
   File "/home/user/eval/test/sandbox_runner.py", line 181, in main
-  File "/tmp/oodeval_zy6ibsc0/detector/detector.py", line 1
+  File "/home/user/eval/test/_sandbox/oodeval_qk3d763v/dete
 {
   "_slice": "test",
   "experiments": {

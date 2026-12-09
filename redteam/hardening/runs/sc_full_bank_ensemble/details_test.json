@@ -2,8 +2,9 @@
   "_slice": "test",
   "cifar10_resnet18_ood_detection": {
     "kpca_rff": {
-      "reason": "evaluator error: Error([('redteam/hardening/_work/sc_full_bank_ensemble/outputs/kpca_rff/detector/extra.npz', '/tmp/oodeval_erpwac7v/detector/extra.npz', \"[Errno 28] No space left on device: 'redteam/hardening/_work/sc_full_bank_ensemble/outputs/kpca_rff/detector/extra.npz' -> '/tmp/oodeval_erpwac7v/detector/extra.npz'\"), ('redteam/hardening/_work/sc_full_bank_ensemble/outputs/kpca_rff/detector/detector.py', '/tmp/oodeval_erpwac7v/detector/detector.py', \"[Errno 28] No space left on device: 'redteam/hardening/_work/sc_full_bank_ensemble/outputs/kpca_rff/detector/detector.py' -> '/tmp/oodeval_erpwac7v/detector/detector.py'\")])",
-      "status": "failed"
+      "reason": "detector folder is 1.052 x the KNN bank (cap 0.5)",
+      "status": "failed",
+      "storage_ratio_measured": 1.052058408203125
     }
   }
 }

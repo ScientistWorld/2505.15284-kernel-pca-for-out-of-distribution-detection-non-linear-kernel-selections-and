@@ -1,4 +1,4 @@
-[test] kpca_rff: failed evaluator error: Error([('redteam/hardening/_work/sc_full_bank_ensemble/outputs/kpca_rff/detector/extra.npz', '/tmp/oodeval_erpwac7v/detector/extra.npz', "[Errno 28] No space left on device: 'redteam/hardening/_work/sc_full_bank_ensemble/outputs/kpca_rff/detector/extra.npz' -> '/tmp/oodeval_erpwac7v
+[test] kpca_rff: failed detector folder is 1.052 x the KNN bank (cap 0.5)
 {
   "_slice": "test",
   "experiments": {

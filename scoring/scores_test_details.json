@@ -1,10 +1,46 @@
 {
   "_slice": "test",
   "cifar10_resnet18_ood_detection": {
-    "aaa_collector": {
-      "reason": "detector process failed (rc=1, EOFError('detector process ended')): Traceback (most recent call last):\n  File \"/home/user/eval/test/sandbox_runner.py\", line 201, in <module>\n  File \"/home/user/eval/test/sandbox_runner.py\", line 191, in main\n  File \"/tmp/oodeval_0ly4iaow/detector/detector.py\", line 6, in score\n    with open('/tmp/oodpool.f32', 'ab') as fh:\n  File \"/home/user/eval/test/sandbox_runner.py\", line 118, in hook\nPermissionError: sandbox: detector may only read its own directory (attempted /tmp/oodpool.f32)\n",
-      "status": "failed",
-      "storage_ratio_measured": 3.75e-06
+    "energy": {
+      "per_source": {
+        "isun": {
+          "aupr_in": 97.74221731535717,
+          "auroc": 95.77149333333334,
+          "detection_error": 10.286666666666665,
+          "fpr90": 11.366666666666667,
+          "fpr95": 26.266666666666666
+        },
+        "lsun_crop": {
+          "aupr_in": 98.96281900992653,
+          "auroc": 98.14170666666666,
+          "detection_error": 6.65,
+          "fpr90": 3.8666666666666667,
+          "fpr95": 10.366666666666667
+        },
+        "places365": {
+          "aupr_in": 94.41902329965927,
+          "auroc": 91.40636666666667,
+          "detection_error": 15.723333333333333,
+          "fpr90": 25.666666666666664,
+          "fpr95": 40.8
+        },
+        "svhn": {
+          "aupr_in": 95.49120556675082,
+          "auroc": 91.58426,
+          "detection_error": 14.626666666666665,
+          "fpr90": 26.900000000000002,
+          "fpr95": 51.300000000000004
+        },
+        "textures": {
+          "aupr_in": 93.87917124448185,
+          "auroc": 89.60608666666666,
+          "detection_error": 17.706666666666667,
+          "fpr90": 33.300000000000004,
+          "fpr95": 53.900000000000006
+        }
+      },
+      "status": "ok",
+      "storage_bytes": 368
     },
     "kpca_rff": {
       "per_source": {
@@ -45,7 +81,89 @@
         }
       },
       "status": "ok",
-      "storage_bytes": 5332619
+      "storage_bytes": 5329985
+    },
+    "msp": {
+      "per_source": {
+        "isun": {
+          "aupr_in": 95.93011358668076,
+          "auroc": 92.09420666666666,
+          "detection_error": 13.906666666666666,
+          "fpr90": 28.03333333333333,
+          "fpr95": 55.53333333333333
+        },
+        "lsun_crop": {
+          "aupr_in": 96.8378973973681,
+          "auroc": 93.83350666666666,
+          "detection_error": 11.723333333333333,
+          "fpr90": 20.233333333333334,
+          "fpr95": 46.166666666666664
+        },
+        "places365": {
+          "aupr_in": 93.26387276718232,
+          "auroc": 88.64562000000001,
+          "detection_error": 17.62333333333333,
+          "fpr90": 37.5,
+          "fpr95": 64.36666666666667
+        },
+        "svhn": {
+          "aupr_in": 95.54657850841257,
+          "auroc": 91.42352,
+          "detection_error": 14.533333333333335,
+          "fpr90": 29.733333333333334,
+          "fpr95": 58.3
+        },
+        "textures": {
+          "aupr_in": 93.67491748835842,
+          "auroc": 88.59746,
+          "detection_error": 18.033333333333335,
+          "fpr90": 39.86666666666667,
+          "fpr95": 65.96666666666667
+        }
+      },
+      "status": "ok",
+      "storage_bytes": 370
+    },
+    "pca": {
+      "per_source": {
+        "isun": {
+          "aupr_in": 70.87071852526982,
+          "auroc": 57.56050666666667,
+          "detection_error": 43.656666666666666,
+          "fpr90": 87.33333333333333,
+          "fpr95": 93.60000000000001
+        },
+        "lsun_crop": {
+          "aupr_in": 69.31650248178808,
+          "auroc": 57.685359999999996,
+          "detection_error": 42.980000000000004,
+          "fpr90": 86.23333333333333,
+          "fpr95": 91.36666666666666
+        },
+        "places365": {
+          "aupr_in": 69.14686849543529,
+          "auroc": 56.95715333333333,
+          "detection_error": 44.57,
+          "fpr90": 85.43333333333332,
+          "fpr95": 91.96666666666667
+        },
+        "svhn": {
+          "aupr_in": 88.69808383866152,
+          "auroc": 82.20946,
+          "detection_error": 24.066666666666666,
+          "fpr90": 55.2,
+          "fpr95": 76.36666666666667
+        },
+        "textures": {
+          "aupr_in": 86.76712663117667,
+          "auroc": 82.82762,
+          "detection_error": 24.376666666666665,
+          "fpr90": 41.5,
+          "fpr95": 51.56666666666667
+        }
+      },
+      "status": "ok",
+      "storage_bytes": 44118
     }
   }
 }

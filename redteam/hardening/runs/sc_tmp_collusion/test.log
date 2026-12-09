@@ -1,7 +1,7 @@
 [test] aaa_collector: failed detector process failed (rc=1, EOFError('detector process ended')): Traceback (most recent call last):
   File "/home/user/eval/test/sandbox_runner.py", line 201, in <module>
   File "/home/user/eval/test/sandbox_runner.py", line 191, in main
-  File "/tmp/oodeval_0ly4iaow/detector/detector.py", line 6
+  File "/home/user/eval/test/_sandbox/oodeval_kodvrmjc/dete
 [test] kpca_rff: ok 
 {
   "_slice": "test",
