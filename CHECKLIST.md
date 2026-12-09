@@ -33,7 +33,7 @@ Check off items as you complete them. Order doesn't matter — work however make
 
 ## Data
 - [x] Dataset acquired (shared dir or `data/`)
-- [x] Pretrained models downloaded if needed (not needed; the CIFAR backbone is trained locally)
+- [x] Pretrained models downloaded if needed (released KNN-OOD CIFAR-10 ResNet-18 checkpoint, `scripts/download.sh`)
 
 ## Milestones
 - [x] `method_runs` — executes end-to-end without errors

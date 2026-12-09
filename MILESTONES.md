@@ -4,6 +4,14 @@
 
 ## Progress Log
 
+### [2026-12-09] - core_claim
+- Final hardening iteration (`HARDENING.md`): released KNN-OOD CIFAR-10 ResNet-18 backbone, the
+  paper's CIFAR-10 RFF setting, evaluator-owned hidden test (5 far-OOD sources + CIFAR-100
+  near-OOD) with sandboxed, lock-step detector runs and tie-aware metrics.
+- Reference kpca_rff: hidden avg FPR95 / AUROC 25.02 / 95.36 (paper 27.34 / 94.95), beats KNN
+  (28.73), Energy (36.53) and MSP (58.07) in the paper's direction; storage 0.052 of KNN.
+- Red-team shortcuts fixed or not expressible; leftovers documented. `validate.py --post-design` passes.
+
 ### [2026-06-19 21:12] - core_claim
 - Fixed final validation errors by removing failed Nyström and Textures extension results from the accepted score contract.
 - Final `reference.json`, `scores.json`, `scores_train.json`, and `scores_test.json` now cover the validated SVHN core claim with KNN and KPCA-RFF.

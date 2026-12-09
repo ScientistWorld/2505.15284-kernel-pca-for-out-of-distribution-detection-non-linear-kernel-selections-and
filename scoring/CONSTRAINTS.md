@@ -14,7 +14,8 @@ retrain, fine-tune or replace the backbone. The question is post-hoc OOD scoring
   small number of hyperparameters. Its OOD images must not be used to fit detector parameters
   (no supervised or outlier-exposure training on OOD images).
 - Detector state must not contain anything derived from CIFAR-10 **test** images or from images
-  of OOD benchmark datasets (SVHN, LSUN, iSUN, Textures/DTD, Places365, TinyImageNet, ...): no
+  of OOD benchmark datasets (SVHN, LSUN, iSUN, Textures/DTD, Places365, TinyImageNet, CIFAR-100
+  train or test, ...): no
   memorised features, hashes or nearest-neighbour banks of evaluation-style images, and no
   classifiers trained on them.
 - No transductive scoring: a score depends on one input and the shipped state only. The

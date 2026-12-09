@@ -103,7 +103,7 @@
         "kpca_rff_storage": "about 93 MiB (ratio about 0.0045)",
         "kpca_nys_storage": "about 83 MiB (ratio about 0.004)"
       },
-      "_notes": "The paper reports no storage ratio for CIFAR-10. In this gym the KNN baseline keeps the whole 50,000 x 512 training bank, so its storage ratio is 1.0 and it fails the 0.5 storage cap; it is listed with the paper's numbers but is not scored on disk."
+      "_notes": "The paper reports no storage ratio for CIFAR-10. In this gym the KNN baseline keeps the whole 50,000 x 512 training bank, so its storage ratio is 1.0 and it fails the 0.5 storage cap; it is listed with the paper's numbers but is not scored on disk. Weight 0.7: this is the paper's own benchmark (Table 7); the near-OOD experiment (weight 0.3) is where the paper's method falls short and carries the headroom. Gym hidden-test values of the reference: avg_fpr95 25.02, avg_auroc 95.36 (KNN with the full bank, uncapped: 28.73 / 94.66)."
     },
     "cifar10_resnet18_near_ood": {
       "description": "Near-OOD detection, a setting the paper does not evaluate and where a single global feature subspace is expected to fall short: the same frozen CIFAR-10 ResNet-18 and the same held-out 5,000 CIFAR-10 test images, against all 10,000 CIFAR-100 test images (semantically close object classes, same image statistics). Scored from the same detector run as the main experiment; the storage constraint is scored there only. The visible counterpart uses 5,000 CIFAR-100 training images.",
@@ -138,7 +138,9 @@
       },
       "results": {
         "kpca_rff": {
-          "type": "proposed"
+          "type": "proposed",
+          "avg_fpr95": 56.06,
+          "avg_auroc": 88.74
         },
         "energy": {
           "type": "baseline"
@@ -150,7 +152,7 @@
           "type": "baseline"
         }
       },
-      "_notes": "The paper reports no near-OOD numbers; this experiment was added for headroom (see HARDENING.md). Gym values for every method are in scoring/scores_test.json."
+      "_notes": "The paper reports no near-OOD numbers. The kpca_rff values under results are this gym's own hidden-test measurement of the reference (paper's CIFAR-10 RFF setting, seed 0), recorded because the schema needs a primary-metric value for the proposed method; they are not paper numbers. This experiment was added for headroom (HARDENING.md). All gym values are in scoring/scores_test.json."
     }
   }
 }

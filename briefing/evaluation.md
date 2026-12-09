@@ -20,12 +20,26 @@ choose. A method never writes scores, metrics or storage numbers that are truste
 - **Fit set:** features/logits/labels of the 50,000 CIFAR-10 training images
   (`data/downloads/features/cifar10_train.npz`, built by `bash scripts/build_features.sh`).
 - **Visible validation set** (`data/val_features.npz`, scored by `scripts/evaluate_train.sh`):
-  5,000 CIFAR-10 test images (in-distribution) and 3,000 images from each of three visible
-  far-OOD sources (resized LSUN, resized TinyImageNet, cropped TinyImageNet).
+  5,000 CIFAR-10 test images (in-distribution), 3,000 images from each of three visible
+  far-OOD sources (resized LSUN, resized TinyImageNet, cropped TinyImageNet) and 5,000
+  CIFAR-100 **training** images (near-OOD).
 - **Hidden test** (`scripts/evaluate_test.sh`, run by the gym): the other 5,000 CIFAR-10 test
-  images and 3,000 images from each of the five OOD sources of the standard CIFAR-10 suite
-  (SVHN, LSUN-crop, iSUN, Textures, Places365). None of these images or features are in the
-  workspace; the visible OOD sources are deliberately different ones.
+  images, 3,000 images from each of the five OOD sources of the standard CIFAR-10 suite
+  (SVHN, LSUN-crop, iSUN, Textures, Places365) and the 10,000 CIFAR-100 **test** images. None of
+  these images or features are in the workspace; the visible OOD sources are deliberately
+  different ones.
+
+## Experiments
+
+One detector run is scored in two experiments, from the same scores:
+
+| experiment | weight | in-distribution | OOD | storage scored |
+|---|---|---|---|---|
+| `cifar10_resnet18_ood_detection` | 0.7 | CIFAR-10 test half | far-OOD sources, averaged per source | yes |
+| `cifar10_resnet18_near_ood` | 0.3 | same CIFAR-10 test half | CIFAR-100 (a single source) | no (the cap still applies) |
+
+On the visible set the far-OOD experiment uses the three visible far sources and the near-OOD
+experiment uses the CIFAR-100 training images. A failed run fails in both experiments.
 
 ## How a detector is run
 
@@ -40,7 +54,7 @@ have returned. A hang guard stops a detector after 3 hours; scores never depend 
 
 ## Metrics
 
-Per OOD source, then averaged over the sources (all tie-aware):
+Per OOD source, then averaged over the sources of the experiment (all tie-aware):
 
 - **avg_fpr95** (primary, lower is better): % of OOD inputs accepted at the threshold that accepts
   at least 95% of in-distribution inputs; inputs tied with the threshold count as accepted.
@@ -62,6 +76,11 @@ detection error 50, storage 1.0).
 
 ## Reference points
 
-Paper (Table 7, same checkpoint, full OOD sets): MSP 57.67 / 90.86, Energy 38.02 / 93.05,
-Mahalanobis 37.94 / 86.50, KNN 30.77 / 94.15 (avg FPR95 / AUROC). The gym's own numbers for the
-shipped baselines are in `scoring/scores_train.json` after running `scripts/evaluate_train.sh`.
+Paper (Table 7, same checkpoint, full OOD sets, far-OOD only): MSP 57.67 / 90.86, Energy
+38.02 / 93.05, Mahalanobis 37.94 / 86.50, KNN 30.77 / 94.15 (avg FPR95 / AUROC). The paper
+reports no CIFAR-100 near-OOD numbers. The gym's own numbers for the shipped baselines are in
+`scoring/scores_train.json` (visible set) and `scoring/scores_test.json` (hidden test).
+
+The visible far sources favour logit-based scores more than the hidden ones do (the shipped
+energy baseline scores avg FPR95 27.4 on the visible far sources and 36.5 on the hidden ones),
+so treat the visible far-OOD numbers as a sanity check, not a forecast.

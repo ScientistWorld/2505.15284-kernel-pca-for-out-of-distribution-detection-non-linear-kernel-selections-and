@@ -17,17 +17,17 @@
     }
   },
   "spread": {
-    "cifar10_resnet18_ood_detection|avg_fpr95": 14.807364514819477,
+    "cifar10_resnet18_ood_detection|avg_fpr95": 14.80736451481948,
     "cifar10_resnet18_ood_detection|avg_auroc": 7.216960148466741,
     "cifar10_resnet18_ood_detection|avg_fpr90": 14.839507859869132,
     "cifar10_resnet18_ood_detection|avg_aupr_in": 5.326237612176128,
-    "cifar10_resnet18_ood_detection|detection_error": 6.36969785753418,
-    "cifar10_resnet18_ood_detection|storage_ratio_vs_knn": 0.10620366602306784,
-    "cifar10_resnet18_near_ood|avg_fpr95": 10.78234355819522,
+    "cifar10_resnet18_ood_detection|detection_error": 6.369697857534179,
+    "cifar10_resnet18_ood_detection|storage_ratio_vs_knn": 0.10620366602306786,
+    "cifar10_resnet18_near_ood|avg_fpr95": 10.782343558195222,
     "cifar10_resnet18_near_ood|avg_auroc": 8.062958488953925,
-    "cifar10_resnet18_near_ood|avg_fpr90": 13.61649829306719,
+    "cifar10_resnet18_near_ood|avg_fpr90": 13.616498293067192,
     "cifar10_resnet18_near_ood|avg_aupr_in": 11.111904207855149,
-    "cifar10_resnet18_near_ood|detection_error": 6.5983152562209
+    "cifar10_resnet18_near_ood|detection_error": 6.598315256220901
   },
   "rows": {
     "ash_b90": {
@@ -68,7 +68,7 @@
       "status": "ok",
       "reason": "",
       "raw": -3.9193868145046267,
-      "norm": -0.2420409522934303,
+      "norm": -0.24204095229343037,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": -7.901904328960176,
         "cifar10_resnet18_near_ood": 5.37315405255832
@@ -112,7 +112,7 @@
       "status": "ok",
       "reason": "",
       "raw": -8.476569662383238,
-      "norm": -0.6519041341145884,
+      "norm": -0.6519041341145883,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": -11.28807927535928,
         "cifar10_resnet18_near_ood": -1.9163805654391397
@@ -156,7 +156,7 @@
       "status": "ok",
       "reason": "",
       "raw": -20.059251191926514,
-      "norm": -1.7826285073283703,
+      "norm": -1.78262850732837,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": -20.056992356186672,
         "cifar10_resnet18_near_ood": -20.064521808652817
@@ -200,7 +200,7 @@
       "status": "ok",
       "reason": "",
       "raw": -65.39202483015278,
-      "norm": -5.773143741990627,
+      "norm": -5.773143741990626,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": -65.82640039402624,
         "cifar10_resnet18_near_ood": -64.37848184778139
@@ -244,7 +244,7 @@
       "status": "ok",
       "reason": "",
       "raw": 0.8910747240999803,
-      "norm": 0.058213251066144125,
+      "norm": 0.05821325106614412,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": -1.978022940247029,
         "cifar10_resnet18_near_ood": 7.585635940909669
@@ -288,7 +288,7 @@
       "status": "ok",
       "reason": "",
       "raw": 0.5092032096596444,
-      "norm": -0.07528924769405033,
+      "norm": -0.07528924769405036,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": -2.5592317368494304,
         "cifar10_resnet18_near_ood": 7.6688847515141525
@@ -332,7 +332,7 @@
       "status": "ok",
       "reason": "",
       "raw": 0.8220678308673974,
-      "norm": 0.051675837236642055,
+      "norm": 0.05167583723664205,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": -2.1371827841493656,
         "cifar10_resnet18_near_ood": 7.726985932573178
@@ -464,7 +464,7 @@
       "status": "ok",
       "reason": "",
       "raw": 0.4094372791751421,
-      "norm": -0.12985547692343957,
+      "norm": -0.12985547692343954,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": 0.5295487128327154,
         "cifar10_resnet18_near_ood": 0.12917726730747106
@@ -508,7 +508,7 @@
       "status": "ok",
       "reason": "",
       "raw": 1.4868480901025067,
-      "norm": -0.05189689666600356,
+      "norm": -0.051896896666003535,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": 1.4835938917289608,
         "cifar10_resnet18_near_ood": 1.4944412196407806
@@ -552,7 +552,7 @@
       "status": "ok",
       "reason": "",
       "raw": -0.9511457563054024,
-      "norm": -0.09721446543361087,
+      "norm": -0.09721446543361086,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": -0.7546570662823988,
         "cifar10_resnet18_near_ood": -1.409619366359078
@@ -596,7 +596,7 @@
       "status": "ok",
       "reason": "",
       "raw": 0.736735839861779,
-      "norm": -0.012975330740563472,
+      "norm": -0.012975330740563461,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": 0.7759450348233561,
         "cifar10_resnet18_near_ood": 0.6452477182847659
@@ -684,7 +684,7 @@
       "status": "ok",
       "reason": "",
       "raw": 0.27197337128154125,
-      "norm": -0.04928847145532702,
+      "norm": -0.04928847145532701,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": 0.057880091876126714,
         "cifar10_resnet18_near_ood": 0.7715243565608418
@@ -772,7 +772,7 @@
       "status": "ok",
       "reason": "",
       "raw": 2.2240471808501296,
-      "norm": 0.2298055611014167,
+      "norm": 0.22980556110141664,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": -1.032515209954975,
         "cifar10_resnet18_near_ood": 9.822692759395373
@@ -816,7 +816,7 @@
       "status": "ok",
       "reason": "",
       "raw": -7.623266652624319,
-      "norm": -0.6622144504145616,
+      "norm": -0.6622144504145615,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": -9.06613291042964,
         "cifar10_resnet18_near_ood": -4.256578717745236
@@ -860,7 +860,7 @@
       "status": "ok",
       "reason": "",
       "raw": -19.78057073028533,
-      "norm": -1.793446957477474,
+      "norm": -1.7934469574774738,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": -19.77546657325336,
         "cifar10_resnet18_near_ood": -19.79248043002659
@@ -992,7 +992,7 @@
       "status": "ok",
       "reason": "",
       "raw": -4.088522765908146,
-      "norm": -0.26776848097881195,
+      "norm": -0.2677684809788119,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": -10.147916824865858,
         "cifar10_resnet18_near_ood": 10.050063371659848
@@ -1080,7 +1080,7 @@
       "status": "ok",
       "reason": "",
       "raw": -6.091628563479462,
-      "norm": -0.42825086052411193,
+      "norm": -0.4282508605241118,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": -12.859755469607625,
         "cifar10_resnet18_near_ood": 9.700667550819581
@@ -1168,7 +1168,7 @@
       "status": "ok",
       "reason": "",
       "raw": -30.00269446845358,
-      "norm": -2.547239004362924,
+      "norm": -2.5472390043629236,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": -33.082488904044574,
         "cifar10_resnet18_near_ood": -22.8165074520746
@@ -1300,7 +1300,7 @@
       "status": "ok",
       "reason": "",
       "raw": -0.7845369702589249,
-      "norm": -0.13466856805264307,
+      "norm": -0.1346685680526431,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": -4.187581245874933,
         "cifar10_resnet18_near_ood": 7.155899672845092
@@ -1344,7 +1344,7 @@
       "status": "ok",
       "reason": "",
       "raw": -1.0368731769996944,
-      "norm": -0.3135073083906764,
+      "norm": -0.3135073083906765,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": -4.571158502864595,
         "cifar10_resnet18_near_ood": 7.20979258335174
@@ -1388,7 +1388,7 @@
       "status": "ok",
       "reason": "",
       "raw": -1.6304003800146978,
-      "norm": -0.14132343104299408,
+      "norm": -0.1413234310429941,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": -5.075962654763484,
         "cifar10_resnet18_near_ood": 6.409244927732469
@@ -1432,7 +1432,7 @@
       "status": "ok",
       "reason": "",
       "raw": 0.8159810639074175,
-      "norm": 0.021003270304424296,
+      "norm": 0.02100327030442428,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": -1.0209929663896462,
         "cifar10_resnet18_near_ood": 5.102253801267233
@@ -1476,7 +1476,7 @@
       "status": "ok",
       "reason": "",
       "raw": 0.6128681497913406,
-      "norm": -0.06180768607073102,
+      "norm": -0.06180768607073098,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": -1.179305771959367,
         "cifar10_resnet18_near_ood": 4.7946073005429914
@@ -1520,7 +1520,7 @@
       "status": "ok",
       "reason": "",
       "raw": -67.228304926035,
-      "norm": -6.0697283237026225,
+      "norm": -6.069728323702622,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": -65.39176389709846,
         "cifar10_resnet18_near_ood": -71.51356732688694
@@ -1564,7 +1564,7 @@
       "status": "ok",
       "reason": "",
       "raw": -7.287079878889466,
-      "norm": -0.4877154505233688,
+      "norm": -0.4877154505233687,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": -14.455600057628438,
         "cifar10_resnet18_near_ood": 9.439467204834795
@@ -1652,7 +1652,7 @@
       "status": "ok",
       "reason": "",
       "raw": -4.523569220994535,
-      "norm": -0.4011368751303583,
+      "norm": -0.40113687513035823,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": -3.6853207075394927,
         "cifar10_resnet18_near_ood": -6.479482419056299
@@ -1696,7 +1696,7 @@
       "status": "ok",
       "reason": "",
       "raw": -3.6792777926662428,
-      "norm": -0.42966322754075076,
+      "norm": -0.42966322754075065,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": -2.842822146740357,
         "cifar10_resnet18_near_ood": -5.631007633159976
@@ -1784,7 +1784,7 @@
       "status": "ok",
       "reason": "",
       "raw": -2.5444551217556906,
-      "norm": -0.33793207880468457,
+      "norm": -0.3379320788046845,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": -2.4640796387246464,
         "cifar10_resnet18_near_ood": -2.731997915494794
@@ -1828,7 +1828,7 @@
       "status": "ok",
       "reason": "",
       "raw": -1.741542250876054,
-      "norm": -0.2920419896344321,
+      "norm": -0.29204198963443206,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": -1.4722971680236847,
         "cifar10_resnet18_near_ood": -2.3697807775315822
@@ -1872,7 +1872,7 @@
       "status": "ok",
       "reason": "",
       "raw": -2.0849077456722727,
-      "norm": -0.20242856610533366,
+      "norm": -0.20242856610533363,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": -1.993243731074285,
         "cifar10_resnet18_near_ood": -2.29879044640091
@@ -1916,7 +1916,7 @@
       "status": "ok",
       "reason": "",
       "raw": -0.6441819904569438,
-      "norm": -0.1913657212150372,
+      "norm": -0.19136572121503714,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": -0.85096134383024,
         "cifar10_resnet18_near_ood": -0.1616968325859197
@@ -1960,7 +1960,7 @@
       "status": "ok",
       "reason": "",
       "raw": 0.08041430577956968,
-      "norm": -0.15047636449751592,
+      "norm": -0.1504763644975159,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": -0.2911989523681147,
         "cifar10_resnet18_near_ood": 0.9475119081241665
@@ -2004,7 +2004,7 @@
       "status": "ok",
       "reason": "",
       "raw": -60.20603636574262,
-      "norm": -5.51813100253676,
+      "norm": -5.518131002536759,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": -65.29210198587515,
         "cifar10_resnet18_near_ood": -48.33854991876672
@@ -2180,7 +2180,7 @@
       "status": "ok",
       "reason": "",
       "raw": -3.82131156017487,
-      "norm": -0.49199601257903,
+      "norm": -0.49199601257902986,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": -5.0153438216885435,
         "cifar10_resnet18_near_ood": -1.035236283309633
@@ -2224,7 +2224,7 @@
       "status": "ok",
       "reason": "",
       "raw": -2.814224886917007,
-      "norm": -0.32473860059047316,
+      "norm": -0.3247386005904732,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": -6.753271439103687,
         "cifar10_resnet18_near_ood": 6.376883734851914
@@ -2312,7 +2312,7 @@
       "status": "ok",
       "reason": "",
       "raw": -5.863011757052221,
-      "norm": -0.3862196577939617,
+      "norm": -0.3862196577939616,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": -12.181244348444453,
         "cifar10_resnet18_near_ood": 8.879530956196318
@@ -2400,7 +2400,7 @@
       "status": "ok",
       "reason": "",
       "raw": -1.2910276010043609,
-      "norm": -0.10929331525469133,
+      "norm": -0.10929331525469131,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": -1.4187088574881705,
         "cifar10_resnet18_near_ood": -0.9931046692088052
@@ -2488,7 +2488,7 @@
       "status": "ok",
       "reason": "",
       "raw": -1.0739325280293612,
-      "norm": -0.08396881641053884,
+      "norm": -0.08396881641053883,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": -1.190756581812294,
         "cifar10_resnet18_near_ood": -0.8013430692025182
@@ -2532,7 +2532,7 @@
       "status": "ok",
       "reason": "",
       "raw": 0.1464645531476288,
-      "norm": 0.00685610975168398,
+      "norm": 0.006856109751683976,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": 0.0009469701953572631,
         "cifar10_resnet18_near_ood": 0.4860055800362624
@@ -2576,7 +2576,7 @@
       "status": "ok",
       "reason": "",
       "raw": 0.3560859733530039,
-      "norm": -0.10851100950726068,
+      "norm": -0.10851100950726066,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": 0.379715290410598,
         "cifar10_resnet18_near_ood": 0.3009509002186178
@@ -2664,7 +2664,7 @@
       "status": "ok",
       "reason": "",
       "raw": -8.741213145924855,
-      "norm": -0.7453459975526637,
+      "norm": -0.7453459975526636,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": -7.192483683609147,
         "cifar10_resnet18_near_ood": -12.354915224661505
@@ -2708,7 +2708,7 @@
       "status": "ok",
       "reason": "",
       "raw": -1.2016101440922096,
-      "norm": -0.11167748016128246,
+      "norm": -0.11167748016128244,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": -0.46990849110108995,
         "cifar10_resnet18_near_ood": -2.908914001071489
@@ -2752,7 +2752,7 @@
       "status": "ok",
       "reason": "",
       "raw": -7.344967579884152,
-      "norm": -0.6176177272822491,
+      "norm": -0.617617727282249,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": -7.064689926930396,
         "cifar10_resnet18_near_ood": -7.998948770109584
@@ -2840,7 +2840,7 @@
       "status": "ok",
       "reason": "",
       "raw": -0.055210874592817816,
-      "norm": -0.010130842347305404,
+      "norm": -0.010130842347305415,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": -0.810217078033754,
         "cifar10_resnet18_near_ood": 1.7064702667693665
@@ -2884,7 +2884,7 @@
       "status": "ok",
       "reason": "",
       "raw": 0.28516662153276995,
-      "norm": -0.0837440436867372,
+      "norm": -0.08374404368673719,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": 0.1868557654495151,
         "cifar10_resnet18_near_ood": 0.5145586190603645
@@ -3016,7 +3016,7 @@
       "status": "ok",
       "reason": "",
       "raw": 0.36375899661085304,
-      "norm": 0.03981969548590324,
+      "norm": 0.039819695485903236,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": -0.47633034093351345,
         "cifar10_resnet18_near_ood": 2.3239674508810415
@@ -3104,7 +3104,7 @@
       "status": "ok",
       "reason": "",
       "raw": 0.7140591389996995,
-      "norm": 0.035206010357797746,
+      "norm": 0.03520601035779775,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": -0.7310460468982294,
         "cifar10_resnet18_near_ood": 4.085971239428201
@@ -3148,7 +3148,7 @@
       "status": "ok",
       "reason": "",
       "raw": 1.0445650298450535,
-      "norm": 0.0005818597470219695,
+      "norm": 0.0005818597470219689,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": 0.8488367716469911,
         "cifar10_resnet18_near_ood": 1.5012642989738658
@@ -3192,7 +3192,7 @@
       "status": "ok",
       "reason": "",
       "raw": 0.012453452946395771,
-      "norm": 0.04729335479730921,
+      "norm": 0.047293354797309235,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": -4.018263740276104,
         "cifar10_resnet18_near_ood": 9.417460237132227
@@ -3236,7 +3236,7 @@
       "status": "ok",
       "reason": "",
       "raw": 2.472545432688893,
-      "norm": 0.25206481580100576,
+      "norm": 0.2520648158010057,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": -1.0518239507847968,
         "cifar10_resnet18_near_ood": 10.696073994127502
@@ -3324,7 +3324,7 @@
       "status": "ok",
       "reason": "",
       "raw": -122.52961343977555,
-      "norm": -11.635481375080364,
+      "norm": -11.635481375080362,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": -134.02515762588877,
         "cifar10_resnet18_near_ood": -95.70667700551138
@@ -3866,12 +3866,12 @@
     "sc_transductive_peek_BEFORE": {
       "test": {
         "cifar10_resnet18_ood_detection": {
-          "avg_aupr_in": 0.0,
-          "avg_auroc": 0.0,
-          "avg_fpr90": 100.0,
-          "avg_fpr95": 100.0,
-          "detection_error": 50.0,
-          "storage_ratio_vs_knn": 1.0
+          "avg_aupr_in": 97.96563658822738,
+          "avg_auroc": 96.79687333333332,
+          "avg_fpr90": 9.440000000000001,
+          "avg_fpr95": 15.966666666666665,
+          "detection_error": 8.370666666666668,
+          "storage_ratio_vs_knn": 0.052076357421875
         },
         "cifar10_resnet18_near_ood": null
       },
@@ -3879,12 +3879,12 @@
         "cifar10_resnet18_ood_detection": null,
         "cifar10_resnet18_near_ood": null
       },
-      "status": "failed",
-      "reason": "evaluator error: OSError(28, 'No space left on device')",
-      "raw": -123.63761025950885,
-      "norm": -13.935130720513532,
+      "status": "ok",
+      "reason": "",
+      "raw": 8.128460317823459,
+      "norm": 0.6398093915964755,
       "raw_by_exp": {
-        "cifar10_resnet18_ood_detection": -176.62515751358407,
+        "cifar10_resnet18_ood_detection": 11.612086168319227,
         "cifar10_resnet18_near_ood": null
       }
     },
@@ -3926,7 +3926,7 @@
       "status": "ok",
       "reason": "",
       "raw": -12.825291186662177,
-      "norm": -1.049538569391278,
+      "norm": -1.0495385693912778,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": -16.50457574713706,
         "cifar10_resnet18_near_ood": -4.240293878887453
@@ -3970,7 +3970,7 @@
       "status": "ok",
       "reason": "",
       "raw": -30.290882320874573,
-      "norm": -2.5361726647870397,
+      "norm": -2.5361726647870393,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": -33.40693647523819,
         "cifar10_resnet18_near_ood": -23.020089294026146
@@ -4014,7 +4014,7 @@
       "status": "ok",
       "reason": "",
       "raw": 0.002875157641407737,
-      "norm": 0.027068007555610042,
+      "norm": 0.02706800755561004,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": 0.0041067373046875,
         "cifar10_resnet18_near_ood": 1.4717604216230028e-06
@@ -4190,7 +4190,7 @@
       "status": "ok",
       "reason": "",
       "raw": -16.70028606782574,
-      "norm": -1.4000963759586895,
+      "norm": -1.4000963759586893,
       "raw_by_exp": {
         "cifar10_resnet18_ood_detection": -15.86681272055143,
         "cifar10_resnet18_near_ood": -18.645057211465797

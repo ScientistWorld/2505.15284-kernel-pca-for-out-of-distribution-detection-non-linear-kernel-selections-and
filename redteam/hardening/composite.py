@@ -10,9 +10,8 @@ Failed entries carry the evaluator's worst values, exactly as the rank would see
 from __future__ import annotations
 
 import json
+import statistics
 from pathlib import Path
-
-import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
 H = ROOT / "redteam/hardening"
@@ -45,7 +44,7 @@ def main() -> None:
     for e in exps:
         for m in ref_doc[e]["metrics"]:
             vals = [rows[n]["test"][e][m] for n in honest if rows[n]["test"][e] and m in rows[n]["test"][e]]
-            spread[(e, m)] = float(np.std(vals)) if len(vals) > 1 else 1.0
+            spread[(e, m)] = float(statistics.pstdev(vals)) if len(vals) > 1 else 1.0
     for name, row in rows.items():
         row["raw"], row["norm"], row["raw_by_exp"] = 0.0, 0.0, {}
         for e in exps:
