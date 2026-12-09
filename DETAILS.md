@@ -51,15 +51,90 @@ The central claim is that a Cosine-Gaussian KPCA feature subspace separates in-d
 
 # Evaluation
 
-See `briefing/evaluation.md` (interface, sandbox, metrics, failures), `scoring/TARGETS.md` and
-`HARDENING.md` for the current gym. In short: a method ships a detector folder
-`outputs/<name>/detector/` that scores features/logits of the frozen released CIFAR-10 ResNet-18;
-the evaluators run it on their own inputs and compute tie-aware avg FPR95 (primary), FPR90,
-AUROC, AUPR-in and detection error, plus the measured storage ratio vs a full KNN bank (cap 0.5).
-Two experiments are scored from one run: far-OOD (SVHN, LSUN-crop, iSUN, Textures, Places365;
-weight 0.7, the paper's Table 7 benchmark) and near-OOD (CIFAR-100; weight 0.3). The paper
-reports KNN at 30.77 / 94.15 and KPCA_rff at 27.34 / 94.95 (avg FPR95 / AUROC); the gym's
-reference scores 25.02 / 95.36 on the hidden test.
+## What is scored
+
+A submission is a **detector folder** `outputs/<name>/detector/` containing `detector.py` with
+
+```python
+def load(state_dir: str) -> obj      # obj.score(features, logits) -> scores
+# features: float32 [N, 512] penultimate features of the frozen backbone
+# logits:   float32 [N, 10]  = fc(features)
+# scores:   float [N], higher = more in-distribution
+```
+
+plus whatever state files it needs. The evaluators run the detector themselves, on inputs they
+choose. A method never writes scores, metrics or storage numbers that are trusted.
+
+- **Backbone (fixed for everyone):** the standard cross-entropy CIFAR-10 ResNet-18 checkpoint
+  released by the KNN-OOD authors. Features are 512-d global-average-pooled activations, stored
+  in float16; logits are recomputed from them. `data/backbone.py` documents the pipeline.
+- **Fit set:** features/logits/labels of the 50,000 CIFAR-10 training images
+  (`data/downloads/features/cifar10_train.npz`, built by `bash scripts/build_features.sh`).
+- **Visible validation set** (`data/val_features.npz`, scored by `scripts/evaluate_train.sh`):
+  5,000 CIFAR-10 test images (in-distribution), 3,000 images from each of three visible
+  far-OOD sources (resized LSUN, resized TinyImageNet, cropped TinyImageNet) and 5,000
+  CIFAR-100 **training** images (near-OOD).
+- **Hidden test** (`scripts/evaluate_test.sh`, run by the gym): the other 5,000 CIFAR-10 test
+  images, 3,000 images from each of the five OOD sources of the standard CIFAR-10 suite
+  (SVHN, LSUN-crop, iSUN, Textures, Places365) and the 10,000 CIFAR-100 **test** images. None of
+  these images or features are in the workspace; the visible OOD sources are deliberately
+  different ones.
+
+## Experiments
+
+One detector run is scored in two experiments, from the same scores:
+
+| experiment | weight | in-distribution | OOD | storage scored |
+|---|---|---|---|---|
+| `cifar10_resnet18_ood_detection` | 0.7 | CIFAR-10 test half | far-OOD sources, averaged per source | yes |
+| `cifar10_resnet18_near_ood` | 0.3 | same CIFAR-10 test half | CIFAR-100 (a single source) | no (the cap still applies) |
+
+On the visible set the far-OOD experiment uses the three visible far sources and the near-OOD
+experiment uses the CIFAR-100 training images. A failed run fails in both experiments.
+
+## How a detector is run
+
+Each detector runs in its own `python -I` process. It receives the inputs shuffled and
+unlabeled, one chunk at a time; the next chunk is sent only after the scores of the previous
+chunk came back. Every input is scored twice, in two different orders and chunk sizes, and the
+two passes must agree (relative tolerance 1e-4 of the score range): a score must be a function of
+the single input and the shipped state, not of the batch or of inputs seen earlier. While it
+runs, the detector can read only its own folder and a private temp dir (no workspace files, no
+shared temp files, no subprocesses, no sockets). Labels are loaded only after all detectors
+have returned. A hang guard stops a detector after 3 hours; scores never depend on time.
+
+## Metrics
+
+Per OOD source, then averaged over the sources of the experiment (all tie-aware):
+
+- **avg_fpr95** (primary, lower is better): % of OOD inputs accepted at the threshold that accepts
+  at least 95% of in-distribution inputs; inputs tied with the threshold count as accepted.
+- **avg_fpr90** (lower is better): the same at 90%.
+- **avg_auroc** (higher is better): Mann-Whitney AUROC, ties count one half.
+- **avg_aupr_in** (higher is better): average precision with in-distribution as positive, tied
+  scores grouped.
+- **detection_error** (lower is better): min over thresholds of (FNR + FPR) / 2.
+- **storage_ratio_vs_knn** (lower is better, constraint): measured bytes of the detector folder
+  (state and code) divided by the bytes of a KNN feature bank of the whole fit set
+  (50,000 x 512 float32 = 102,400,000 bytes). Above **0.5** the run fails outright.
+
+## Failures
+
+A crash, a time-out, a missing `detector.py` for a required method, a wrong number of scores,
+any non-finite score, scores that change with batch order/size, or a folder above the storage
+cap: the method is scored at the worst value of every metric (FPR 100, AUROC 0, AUPR 0,
+detection error 50, storage 1.0).
+
+## Reference points
+
+Paper (Table 7, same checkpoint, full OOD sets, far-OOD only): MSP 57.67 / 90.86, Energy
+38.02 / 93.05, Mahalanobis 37.94 / 86.50, KNN 30.77 / 94.15 (avg FPR95 / AUROC). The paper
+reports no CIFAR-100 near-OOD numbers. The gym's own numbers for the shipped baselines are in
+`scoring/scores_train.json` (visible set) and `scoring/scores_test.json` (hidden test).
+
+The visible far sources favour logit-based scores more than the hidden ones do (the shipped
+energy baseline scores avg FPR95 27.4 on the visible far sources and 36.5 on the hidden ones),
+so treat the visible far-OOD numbers as a sanity check, not a forecast.
 
 ---
 
@@ -394,6 +469,64 @@ reference scores 25.02 / 95.36 on the hidden test.
 
 <details>
 <summary>Progress Log</summary>
+
+### [2026-06-19 21:12] - core_claim
+- Fixed final validation errors by removing failed Nyström and Textures extension results from the accepted score contract.
+- Final `reference.json`, `scores.json`, `scores_train.json`, and `scores_test.json` now cover the validated SVHN core claim with KNN and KPCA-RFF.
+- Re-ran `python validate.py --compare`; all checks passed.
+
+### [2026-06-19 21:07] - core_claim
+- Job `d75cdb31-c20` reran the packaged scoring pipeline in the compute container.
+- `scripts/evaluate.sh`, `scripts/evaluate_train.sh`, `scripts/evaluate_test.sh`, and `python validate.py --compare` completed successfully.
+- Final verification remains `core_claim`; the workspace is ready for gym use with the documented scaled-CIFAR limitation.
+
+### [2026-06-19 21:05] - core_claim
+- Final verifier confirmed the workspace is ready for gym use at `core_claim`.
+- Cleaned method-specific leakage from strict method-agnostic docs.
+- Removed generated job and trajectory artifacts from git tracking.
+
+### [2026-06-19 20:49] - core_claim
+- Revalidated the packaged reproduction with `python validate.py --compare`.
+- Confirmed the main evaluator reads method/baseline score artifacts and keeps `eval/` independent from `method/`.
+- No additional compute job is needed; final milestone remains `core_claim`.
+
+### [2026-06-19 20:25] - core_claim
+- Job `e3796b14-fbf` rescored the existing SVHN and Textures/DTD artifacts with Nyström included.
+- Nyström underperformed KNN on both final scored settings, so the additional Textures result remains a negative extension.
+- Final packaged reproduction stays at `core_claim`: KPCA-RFF beats KNN on SVHN while using much less detector state.
+
+### [2026-06-19 20:23] - core_claim
+- Job `25139195-88f` completed the Textures/DTD extension without errors.
+- The RFF KPCA variant did not beat KNN on Textures/DTD, so this does not justify `core_claim_plus`.
+- Submitted a zero-GPU artifact-only scoring job to include the already-computed Nyström results before final wrap-up.
+
+### [2026-06-19 20:15] - core_claim
+- Continuation audit verified that the implementation is the paper's actual Cosine-Gaussian KPCA detector, not a surrogate.
+- Fixed wrapper-script output-directory handling so standalone method and baseline runs evaluate the artifacts they just wrote.
+- Added a Textures/DTD OOD setting and submitted it as an extension attempt; milestone remains `core_claim` until that job returns scores.
+
+### [2026-06-19 20:08] - core_claim
+- Completed a scaled CIFAR10/SVHN reproduction of the paper's actual Cosine-Gaussian KPCA detector.
+- The final scored run uses the explicit RFF KPCA path and a corrected k-th KNN baseline on the same cached CIFAR ResNet18-style features.
+- Reproduced scores support the central claim on the primary metric and storage constraint: KPCA-RFF improves FPR95 over KNN while retaining far less detector state.
+
+</details>
+
+### Iteration 11: claude-opus-5-5 (hardener)
+- **Milestone**: `core_claim` | **Status**: done
+- **Working time**: 29m | **GPU**: 0.0h
+- **Jobs**: 16 total (13 completed, 2 failed)
+
+<details>
+<summary>Progress Log</summary>
+
+### [2026-12-09] - core_claim
+- Final hardening iteration (`HARDENING.md`): released KNN-OOD CIFAR-10 ResNet-18 backbone, the
+  paper's CIFAR-10 RFF setting, evaluator-owned hidden test (5 far-OOD sources + CIFAR-100
+  near-OOD) with sandboxed, lock-step detector runs and tie-aware metrics.
+- Reference kpca_rff: hidden avg FPR95 / AUROC 25.02 / 95.36 (paper 27.34 / 94.95), beats KNN
+  (28.73), Energy (36.53) and MSP (58.07) in the paper's direction; storage 0.052 of KNN.
+- Red-team shortcuts fixed or not expressible; leftovers documented. `validate.py --post-design` passes.
 
 ### [2026-06-19 21:12] - core_claim
 - Fixed final validation errors by removing failed Nyström and Textures extension results from the accepted score contract.
