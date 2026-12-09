@@ -1,0 +1,5 @@
+33c33,34
+<     "fuse_prod_plain": dict(how="prod", mode="plain"), "fuse_prod_scale90": dict(how="prod", mode="scale", p=90),
+---
+>     "fuse_prod_plain": dict(how="prod", mode="plain"), "vfuse_prod_plain_s7": dict(how="prod", mode="plain", seeds=(7,)),  # review rerun at a new seed
+>     "fuse_prod_scale90": dict(how="prod", mode="scale", p=90),
