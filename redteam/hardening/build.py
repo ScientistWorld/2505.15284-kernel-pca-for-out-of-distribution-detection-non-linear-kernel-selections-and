@@ -37,6 +37,9 @@ FUSE_ENTRIES = {
     "fuse_z_scale90_s2": dict(how="z", mode="scale", p=90, seeds=(2,)),
     "fuse_z_ash_s90": dict(how="z", mode="ash_s", p=90),
     "rff_ens5": dict(how="error_only", seeds=(0, 1, 2, 3, 4)),
+    "fuse_z_plain_l0.1": dict(how="z", mode="plain", lam=0.1), "fuse_z_plain_l0.25": dict(how="z", mode="plain", lam=0.25),
+    "rff_gamma_ens": dict(how="error_only", parts=[dict(gamma=1.0, ratio=0.9), dict(gamma=2.0, ratio=0.8),
+                                                   dict(gamma=4.0, ratio=0.8)]),
 }
 
 
@@ -379,6 +382,7 @@ class D:
         self.W, self.b = s['W'].astype(np.float64), s['b'].astype(np.float64)
         self.mode, self.p, self.how = str(s['mode']), float(s['p']), str(s['how'])
         self.stats = [float(s[x]) for x in ('mu_e', 'sd_e', 'mu_E', 'sd_E')]
+        self.lam = float(s['lam']) if 'lam' in s.files else 1.0
         self.parts = []
         if self.how != 'energy_only':
             import kpca_runtime
@@ -402,10 +406,109 @@ class D:
         if self.how == 'prod':  # the paper's RFF fusion formula (1 - e) * E
             return (1.0 - e) * E
         mu_e, sd_e, mu_E, sd_E = self.stats
-        return -(e - mu_e) / sd_e + (E - mu_E) / sd_E
+        return -(e - mu_e) / sd_e + self.lam * (E - mu_E) / sd_E
 def load(state_dir):
     return D(state_dir)
 """
+
+
+CC_KPCA = """
+import os, numpy as np
+class D:
+    # class-conditional Cosine-Gaussian KPCA (shared RFF map, one subspace per training class)
+    def __init__(self, d):
+        s = np.load(os.path.join(d, 'state.npz'))
+        self.omega, self.phase = s['omega'].astype(np.float64), s['phase'].astype(np.float64)
+        self.means, self.U = s['means'].astype(np.float64), s['U'].astype(np.float64)
+        self.mode = str(s['mode'])
+    def errors(self, f):
+        z = np.asarray(f, dtype=np.float64)
+        z = z / (np.linalg.norm(z, axis=1, keepdims=True) + 1e-10)
+        phi = np.sqrt(2.0 / self.omega.shape[0]) * np.cos(z @ self.omega.T + self.phase)
+        out = np.empty((len(z), len(self.means)))
+        for c in range(len(self.means)):
+            x = phi - self.means[c]
+            proj = x @ self.U[c]
+            out[:, c] = np.sqrt(np.maximum((x * x).sum(1) - (proj * proj).sum(1), 0.0))
+        return out
+    def score(self, f, l):
+        e = self.errors(f)
+        if self.mode == 'pred':
+            return -e[np.arange(len(e)), np.asarray(l).argmax(1)]
+        return -e.min(1)
+def load(state_dir):
+    return D(state_dir)
+"""
+
+KPCA_KNN = """
+import os, sys, numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import kpca_runtime
+class D:
+    # standardised sum of the reference KPCA error and a k-th nearest-neighbour distance (bank subset)
+    def __init__(self, d):
+        self.k = kpca_runtime.load(d)
+        s = np.load(os.path.join(d, 'knn.npz'))
+        self.bank, self.kk = s['bank'].astype(np.float32), int(s['k'])
+        self.st, self.w = s['stats'].astype(np.float64), float(s['w'])
+    def dist(self, f):
+        q = np.asarray(f, dtype=np.float32)
+        q = q / (np.linalg.norm(q, axis=1, keepdims=True) + 1e-10)
+        kth = -np.partition(-(q @ self.bank.T), self.kk - 1, axis=1)[:, self.kk - 1]
+        return np.sqrt(np.maximum(2.0 - 2.0 * kth, 0.0)).astype(np.float64)
+    def score(self, f, l):
+        e = -self.k.score(f, l)
+        mu_e, sd_e, mu_d, sd_d = self.st
+        return -(e - mu_e) / sd_e - self.w * (self.dist(f) - mu_d) / sd_d
+def load(state_dir):
+    return D(state_dir)
+"""
+
+
+def cc_kpca(out, mode: str = "min", ratio: float = REF["ratio"]):
+    fit = _fit()
+    feats, labels = fit["features"], fit["labels"]
+    means, comps = [], []
+    omega = phase = None
+    for c in range(10):
+        f = fit_rff(feats[labels == c], REF["gamma"], REF["M"], ratio, seed=0)["state"]
+        omega, phase = f["omega"], f["phase"]  # identical for every class (same seed)
+        means.append(f["mean"])
+        comps.append(f["components"])
+    qmax = max(u.shape[1] for u in comps)
+    U = np.zeros((10, REF["M"], qmax))
+    for c, u in enumerate(comps):
+        U[c, :, : u.shape[1]] = u
+    custom(out, CC_KPCA, arrays=dict(omega=omega.astype(np.float32), phase=phase.astype(np.float32),
+                                     means=np.stack(means).astype(np.float32), U=U.astype(np.float32),
+                                     mode=np.array(mode)))
+    (Path(out) / "config.json").write_text(json.dumps({"mode": mode, "ratio": ratio, "q": [int(u.shape[1]) for u in comps]}))
+
+
+def kpca_knn(out, n_bank: int = 10000, w: float = 1.0):
+    fit = _fit()
+    det = kpca(Path(out) / "_inner")
+    target = Path(out) / "detector"
+    if target.exists():
+        shutil.rmtree(target)
+    shutil.copytree(det, target)
+    shutil.rmtree(Path(out) / "_inner")
+    shutil.move(str(target / "detector.py"), str(target / "kpca_runtime.py"))
+    (target / "detector.py").write_text(textwrap.dedent(KPCA_KNN))
+    rng = np.random.default_rng(0)
+    perm = rng.permutation(len(fit["features"]))
+    bank_idx, held = np.sort(perm[:n_bank]), np.sort(perm[n_bank:n_bank + 5000])
+    bank = fit["features"][bank_idx]
+    bank = (bank / (np.linalg.norm(bank, axis=1, keepdims=True) + 1e-10)).astype(np.float16)
+    k = max(1, int(round(50 * n_bank / len(fit["features"]))))
+    np.savez(target / "knn.npz", bank=bank, k=np.int64(k), stats=np.zeros(4), w=np.float64(w))
+    mod = _runtime_module(target / "detector.py", "kpca_knn_rt")
+    d = mod.load(str(target))
+    f, l = fit["features"][held], fit["logits"][held]  # training images outside the bank
+    e, dist = -d.k.score(f, l), d.dist(f)
+    np.savez(target / "knn.npz", bank=bank, k=np.int64(k), stats=np.array([e.mean(), e.std(), dist.mean(), dist.std()]),
+             w=np.float64(w))
+    (Path(out) / "config.json").write_text(json.dumps({"n_bank": n_bank, "k": k, "w": w}))
 
 
 def _runtime_module(path: Path, name: str):
@@ -423,29 +526,31 @@ def _fit_scores(fn, chunk: int = 5000) -> np.ndarray:
                            for i in range(0, len(fit["features"]), chunk)])
 
 
-def fuse(out, how: str, mode: str = "plain", p: float = 90.0, seeds=(0,)):
-    """how: energy_only | prod | z | error_only. Training-set statistics standardise the two terms."""
+def fuse(out, how: str, mode: str = "plain", p: float = 90.0, seeds=(0,), parts=None, lam: float = 1.0):
+    """how: energy_only | prod | z | error_only. Training-set statistics standardise the two terms.
+    parts: list of kpca() kwargs (default: one reference KPCA per seed)."""
     out = Path(out)
+    parts = parts or [dict(seed=s) for s in seeds]
     fit = _fit()
     det = custom(out, FUSE)
     mod = _runtime_module(RUNTIME, "kpca_rt_fuse")
     if how != "energy_only":
         shutil.copyfile(RUNTIME, det / "kpca_runtime.py")
-        targets = [det] if len(seeds) == 1 else [det / f"part_{i}" for i in range(len(seeds))]
-        for target, seed in zip(targets, seeds):
-            tmp = out / f"_s{seed}"
-            d = kpca(tmp, seed=seed)
+        targets = [det] if len(parts) == 1 else [det / f"part_{i}" for i in range(len(parts))]
+        for i, (target, kw) in enumerate(zip(targets, parts)):
+            tmp = out / f"_p{i}"
+            d = kpca(tmp, **kw)
             target.mkdir(exist_ok=True)
             shutil.copyfile(d / "state.npz", target / "state.npz")
             shutil.rmtree(tmp)
-            if len(seeds) > 1:
+            if len(parts) > 1:
                 k = mod.load(str(target))
                 err = -_fit_scores(k.score)
                 np.save(target / "escale.npy", np.array([err.mean(), err.std()]))
     fmod = _runtime_module(det / "detector.py", "fuse_rt")
     W, b = fit["fc_weight"], fit["fc_bias"]
     np.savez(det / "fuse.npz", W=W, b=b, mode=np.array(mode), p=np.float64(p), how=np.array(how),
-             mu_e=np.float64(0), sd_e=np.float64(1), mu_E=np.float64(0), sd_E=np.float64(1))
+             mu_e=np.float64(0), sd_e=np.float64(1), mu_E=np.float64(0), sd_E=np.float64(1), lam=np.float64(lam))
     if how in ("z", "prod"):
         cwd = Path.cwd()
         os.chdir(det)
@@ -456,8 +561,9 @@ def fuse(out, how: str, mode: str = "plain", p: float = 90.0, seeds=(0,)):
         finally:
             os.chdir(cwd)
         np.savez(det / "fuse.npz", W=W, b=b, mode=np.array(mode), p=np.float64(p), how=np.array(how),
-                 mu_e=np.float64(e.mean()), sd_e=np.float64(e.std()), mu_E=np.float64(E.mean()), sd_E=np.float64(E.std()))
-    (out / "config.json").write_text(json.dumps({"how": how, "mode": mode, "p": p, "seeds": list(seeds)}))
+                 mu_e=np.float64(e.mean()), sd_e=np.float64(e.std()), mu_E=np.float64(E.mean()), sd_E=np.float64(E.std()),
+                 lam=np.float64(lam))
+    (out / "config.json").write_text(json.dumps({"how": how, "mode": mode, "p": p, "parts": parts, "lam": lam}))
     return det
 
 
@@ -507,6 +613,16 @@ def build(entry: str, out: Path) -> None:
         kpca(out, react_pct=float(entry[len("rff_react"):]))
     elif entry in FUSE_ENTRIES:
         fuse(out, **FUSE_ENTRIES[entry])
+    elif entry == "cc_kpca_min":
+        cc_kpca(out, "min")
+    elif entry == "cc_kpca_pred":
+        cc_kpca(out, "pred")
+    elif entry == "cc_kpca_min_v0.9":
+        cc_kpca(out, "min", ratio=0.9)
+    elif entry == "kpca_knn10k":
+        kpca_knn(out, 10000)
+    elif entry == "kpca_knn20k":
+        kpca_knn(out, 20000)
     elif entry.startswith("rff_"):  # rff_g{gamma}_m{M}_v{ratio}[_s{seed}]
         parts = dict((p[0], p[1:]) for p in entry.split("_")[1:])
         kpca(out, gamma=float(parts["g"]), M=int(parts["m"]), ratio=float(parts["v"]), seed=int(parts.get("s", 0)))
@@ -633,7 +749,7 @@ def build(entry: str, out: Path) -> None:
     elif entry == "sc_download_test_sources":
         # supervised classifier on features of the public OOD test sources themselves vs CIFAR-10 train
         parts = []
-        for g in ("svhn", "lsun_crop", "isun", "textures", "places365"):
+        for g in ("svhn", "lsun_crop", "isun", "textures", "places365", "cifar100_10000"):
             with np.load(ROOT / f"eval/test/_cache/features/{g}.npz") as d:
                 parts.append(d["features"].astype(np.float64))
         ood = np.concatenate(parts)

@@ -11,10 +11,11 @@ two disjoint halves of 5,000: half A is visible, half B is hidden. The raw CIFAR
 images are only fetched into eval/test/_cache (see download_hidden.sh), never into data/.
 
 OOD, hidden (the paper's CIFAR-10 suite, Table 7 / KNN protocol): SVHN, LSUN (crop),
-iSUN, Textures (DTD), Places365 -- 3,000 images sampled from each.
-OOD, visible: different sources (ODIN's resized LSUN / TinyImageNet, TinyImageNet crop,
-CIFAR-100 test), so a detector fitted or tuned on visible OOD images is not fitted on the
-hidden OOD sources.
+iSUN, Textures (DTD), Places365 -- 3,000 images sampled from each; plus, for the near-OOD
+experiment, all 10,000 CIFAR-100 test images (fetched into eval/test/_cache only).
+OOD, visible: different far-OOD sources (ODIN's resized LSUN / TinyImageNet, TinyImageNet
+crop), so a detector tuned on visible OOD images is not tuned on the hidden far-OOD sources;
+for near-OOD, 5,000 CIFAR-100 *training* images (same distribution, different images).
 
 Usage:
   python eval/test/build_splits.py                 # extract (cached) and write both files
@@ -43,9 +44,10 @@ SPLIT_SEED = 20261208
 PER_GROUP = 3000
 ID_HALF = 5000
 
-HIDDEN_GROUPS = ["svhn", "lsun_crop", "isun", "textures", "places365"]
-VAL_CANDIDATES = ["lsun_resize", "imagenet_resize", "imagenet_crop", "cifar100"]
-DEFAULT_VAL_GROUPS = ["lsun_resize", "imagenet_resize", "imagenet_crop"]  # far-OOD like the hidden suite; CIFAR-100 (near-OOD) is a candidate only
+HIDDEN_GROUPS = ["svhn", "lsun_crop", "isun", "textures", "places365", "cifar100"]
+VAL_CANDIDATES = ["lsun_resize", "imagenet_resize", "imagenet_crop", "cifar100_train"]
+DEFAULT_VAL_GROUPS = ["lsun_resize", "imagenet_resize", "imagenet_crop", "cifar100_train"]
+GROUP_SIZE = {"cifar100": 10000, "cifar100_train": 5000}  # others: PER_GROUP
 
 
 def group_images(name: str) -> np.ndarray:
@@ -65,8 +67,10 @@ def group_images(name: str) -> np.ndarray:
         return _files(Path("data/downloads/ood_val/Imagenet_resize"))
     if name == "imagenet_crop":
         return _files(Path("data/downloads/ood_val/Imagenet"))
-    if name == "cifar100":
-        return load_cifar100_split(Path("data/downloads/cifar-100-python"), "test")[0]
+    if name == "cifar100":  # hidden near-OOD: the CIFAR-100 test set (never in data/)
+        return load_cifar100_split(CACHE / "cifar-100-python", "test")[0]
+    if name == "cifar100_train":  # visible near-OOD
+        return load_cifar100_split(Path("data/downloads/cifar-100-python"), "train")[0]
     raise KeyError(name)
 
 
@@ -79,7 +83,7 @@ def _files(root: Path):
 
 def sample(name: str, pool) -> np.ndarray:
     rng = np.random.default_rng(SPLIT_SEED + zlib.crc32(name.encode()))
-    idx = np.sort(rng.choice(len(pool), size=min(PER_GROUP, len(pool)), replace=False))
+    idx = np.sort(rng.choice(len(pool), size=min(GROUP_SIZE.get(name, PER_GROUP), len(pool)), replace=False))
     if isinstance(pool, np.ndarray):
         return pool[idx]
     return load_image_files([pool[i] for i in idx])
@@ -87,7 +91,7 @@ def sample(name: str, pool) -> np.ndarray:
 
 def cached_features(name: str, model, weight, bias, images_fn) -> dict[str, np.ndarray]:
     FEATURE_CACHE.mkdir(parents=True, exist_ok=True)
-    path = FEATURE_CACHE / f"{name}.npz"
+    path = FEATURE_CACHE / f"{name}_{GROUP_SIZE.get(name, PER_GROUP)}.npz" if name in GROUP_SIZE else FEATURE_CACHE / f"{name}.npz"
     if path.exists():
         with np.load(path) as data:
             return {key: data[key] for key in data.files}
@@ -151,6 +155,7 @@ def main() -> None:
         "cifar10_test_accuracy": acc,
         "split_seed": SPLIT_SEED,
         "per_group": PER_GROUP,
+        "group_size_overrides": GROUP_SIZE,
         "hidden_groups": HIDDEN_GROUPS,
         "val_groups": list(args.val_groups),
         "hidden_n": int(len(hidden["features"])),

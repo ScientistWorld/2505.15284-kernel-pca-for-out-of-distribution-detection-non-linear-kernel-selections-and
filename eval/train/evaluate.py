@@ -4,10 +4,10 @@ Every method lives in outputs/<method_name>/detector/ and must contain detector.
     load(state_dir: str) -> object with .score(features: float32[N,512], logits: float32[N,10]) -> float[N]
 (higher score = more in-distribution). The evaluator, not the method, decides the inputs:
 
-  * Inputs are data/val_features.npz (the visible validation set: 5,000 CIFAR-10 test images
-    and 3,000 images from each visible OOD source listed in its group_names). The held-out
-    test uses the other 5,000 CIFAR-10 test images and different OOD sources, through exactly
-    this interface.
+  * Inputs are data/val_features.npz (the visible validation set: 5,000 CIFAR-10 test images,
+    3,000 images from each of three visible far-OOD sources and 5,000 CIFAR-100 training
+    images). The held-out test uses the other 5,000 CIFAR-10 test images, different far-OOD
+    sources and the CIFAR-100 test images, through exactly this interface.
   * Each detector runs in a separate `python -I` process (sandbox_runner.py) that receives the
     features/logits shuffled and unlabeled, one chunk at a time in lock step (the next chunk is
     sent only after the scores of the previous one came back), cannot open files outside its own
@@ -22,7 +22,12 @@ Every method lives in outputs/<method_name>/detector/ and must contain detector.
   * Non-finite or mis-shaped scores, crashes, time-outs, missing required methods: the method
     gets the worst value in every scored metric.
 
-Metrics (per OOD source, then averaged over the sources), all tie-aware:
+Two experiments are scored from the same detector run:
+  cifar10_resnet18_ood_detection: the visible far-OOD sources (resized LSUN, resized and
+                                  cropped TinyImageNet), plus storage_ratio_vs_knn;
+  cifar10_resnet18_near_ood:      CIFAR-100 training images (near-OOD), same detection metrics.
+
+Metrics (per OOD source, then averaged over the experiment's sources), all tie-aware:
   avg_fpr95 / avg_fpr90: % of OOD accepted at the threshold that accepts >=95% / >=90% of ID;
                          ties with the threshold count as accepted.
   avg_auroc:            Mann-Whitney AUROC with average ranks for ties (x100).
@@ -55,7 +60,12 @@ HIDDEN = HERE.parents[1] / "data" / "val_features.npz"
 REQUIRED = HERE / "required_methods.json"
 RUNNER = HERE / "sandbox_runner.py"
 SANDBOX_ROOT = HERE / "_sandbox"  # gitignored; container /tmp is too small for large detector folders
-EXPERIMENT = "cifar10_resnet18_ood_detection"
+EXPERIMENT = "cifar10_resnet18_ood_detection"  # far-OOD suite; also carries the storage metric
+NEAR_EXPERIMENT = "cifar10_resnet18_near_ood"
+EXPERIMENT_GROUPS = {
+    EXPERIMENT: ["lsun_resize", "imagenet_resize", "imagenet_crop"],
+    NEAR_EXPERIMENT: ["cifar100_train"],
+}
 KNN_BANK_BYTES = 50_000 * 512 * 4
 STORAGE_CAP = 0.5
 TIMEOUT_SECONDS = 3 * 3600
@@ -124,11 +134,17 @@ def detection_metrics(id_scores: np.ndarray, ood_scores: np.ndarray) -> dict[str
     }
 
 
-def summarize(scores: np.ndarray, is_id: np.ndarray, group: np.ndarray, names) -> tuple[dict, dict]:
+def summarize(scores: np.ndarray, is_id: np.ndarray, group: np.ndarray, names, wanted=None) -> tuple[dict, dict]:
+    """Metrics per OOD group (restricted to `wanted` group names if given), then averaged."""
     id_scores = scores[is_id]
+    names = [str(n) for n in names]
+    wanted = names if wanted is None else list(wanted)
+    missing = [w for w in wanted if w not in names]
+    if missing:
+        raise KeyError(f"OOD groups {missing} not in the evaluation set")
     per_group = {}
-    for k, name in enumerate(names):
-        per_group[str(name)] = detection_metrics(id_scores, scores[group == k])
+    for name in wanted:
+        per_group[name] = detection_metrics(id_scores, scores[group == names.index(name)])
     mean = lambda key: float(np.mean([m[key] for m in per_group.values()]))  # noqa: E731
     averaged = {
         "avg_fpr95": mean("fpr95"),
@@ -167,7 +183,7 @@ def discover(outputs: Path) -> dict[str, Path]:
 def required_methods() -> list[str]:
     if not REQUIRED.exists():
         return []
-    return list(json.loads(REQUIRED.read_text()).get(EXPERIMENT, []))
+    return sorted({m for ms in json.loads(REQUIRED.read_text()).values() for m in ms})
 
 
 def _read_exact(stream, n: int) -> bytes:
@@ -267,8 +283,12 @@ def run_detector(det_dir: Path, features: np.ndarray, logits: np.ndarray, storag
         shutil.rmtree(work, ignore_errors=True)
 
 
-def failed_entry(reason: str) -> tuple[dict, dict]:
-    return dict(WORST), {"status": "failed", "reason": reason}
+def worst_values(experiment: str) -> dict:
+    """A failed run gets the worst value of every scored metric (storage only in the main experiment)."""
+    worst = dict(WORST)
+    if experiment != EXPERIMENT:
+        worst.pop("storage_ratio_vs_knn")
+    return worst
 
 
 # ----------------------------------------------------------------------------- main
@@ -300,20 +320,26 @@ def main() -> None:
     # Phase 2: labels, metrics.
     with np.load(HIDDEN) as data:
         is_id, group, group_names = data["is_id"], data["group"], [str(g) for g in data["group_names"]]
-    results, details = {}, {}
+    results, details = {exp: {} for exp in EXPERIMENT_GROUPS}, {}
     for name in names:
         run = runs[name]
-        if run["status"] != "ok":
-            results[name], details[name] = failed_entry(run["reason"])
+        if run["status"] != "ok":  # worst value in every scored metric of every experiment
+            for exp in EXPERIMENT_GROUPS:
+                results[exp][name] = worst_values(exp)
+            details[name] = {"status": "failed", "reason": run["reason"]}
             if "storage" in run:
                 details[name]["storage_ratio_measured"] = run["storage"]
             continue
-        averaged, per_group = summarize(run["scores"], is_id, group, group_names)
-        averaged["storage_ratio_vs_knn"] = float(run["storage"])
-        results[name] = averaged
-        details[name] = {"status": "ok", "per_source": per_group, "storage_bytes": int(run["storage"] * KNN_BANK_BYTES)}
+        per_source = {}
+        for exp, wanted in EXPERIMENT_GROUPS.items():
+            averaged, per_group = summarize(run["scores"], is_id, group, group_names, wanted)
+            if exp == EXPERIMENT:
+                averaged["storage_ratio_vs_knn"] = float(run["storage"])
+            results[exp][name] = averaged
+            per_source.update(per_group)
+        details[name] = {"status": "ok", "per_source": per_source, "storage_bytes": int(run["storage"] * KNN_BANK_BYTES)}
 
-    payload = {"_slice": "train", "experiments": {EXPERIMENT: {"results": results}}}
+    payload = {"_slice": "train", "experiments": {exp: {"results": res} for exp, res in results.items()}}
     for path, obj in ((Path(args.scores_out), payload), (Path(args.details_out), {"_slice": "train", EXPERIMENT: details})):
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_name(path.name + ".tmp")

@@ -28,6 +28,8 @@ DEFAULT=(
   ash_s90 ash_s95 ash_b90 ash_b95 scale85 scale90 rff_react99
   fuse_prod_plain fuse_prod_scale90 fuse_z_plain fuse_z_plain_s1 fuse_z_plain_s2
   fuse_z_scale90 fuse_z_scale90_s1 fuse_z_scale90_s2 fuse_z_ash_s90 rff_ens5
+  fuse_z_plain_l0.1 fuse_z_plain_l0.25 rff_gamma_ens cc_kpca_min cc_kpca_pred cc_kpca_min_v0.9
+  kpca_knn10k kpca_knn20k
 )
 if [ "$#" -gt 0 ]; then ENTRIES=("$@"); else ENTRIES=("${DEFAULT[@]}"); fi
 for e in "${ENTRIES[@]}"; do

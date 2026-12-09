@@ -2,7 +2,7 @@
   "experiments": {
     "cifar10_resnet18_ood_detection": {
       "description": "Post-hoc OOD detection with CIFAR-10 as in-distribution and the frozen standard cross-entropy CIFAR-10 ResNet-18 released by the KNN-OOD authors (the checkpoint the paper uses for Table 7). The hidden test scores each submitted detector on 5,000 held-out CIFAR-10 test images against 3,000 images from each of the paper's five CIFAR-10 OOD sources (SVHN, LSUN, iSUN, Textures, Places365); metrics are averaged over the five sources as in the paper. Scale-down: 3,000 sampled images per OOD source and half of the CIFAR-10 test set (the other half is the visible validation set), Places365 sampled from its public validation split.",
-      "weight": 1.0,
+      "weight": 0.7,
       "primary_metric": "avg_fpr95",
       "metrics": {
         "avg_fpr95": {
@@ -64,14 +64,38 @@
       },
       "_paper_table7_cifar10_resnet18_standard_training": {
         "_source": "Paper Appendix B, Table 7 (averages over SVHN, LSUN, iSUN, Textures, Places365 on the full OOD sets).",
-        "msp": {"avg_fpr95": 57.67, "avg_auroc": 90.86},
-        "odin": {"avg_fpr95": 36.16, "avg_auroc": 92.3},
-        "energy": {"avg_fpr95": 38.02, "avg_auroc": 93.05},
-        "godin": {"avg_fpr95": 32.8, "avg_auroc": 93.52},
-        "mahalanobis": {"avg_fpr95": 37.94, "avg_auroc": 86.5},
-        "knn": {"avg_fpr95": 30.77, "avg_auroc": 94.15},
-        "kpca_rff": {"avg_fpr95": 27.34, "avg_auroc": 94.95},
-        "kpca_nys": {"avg_fpr95": 25.73, "avg_auroc": 95.25}
+        "msp": {
+          "avg_fpr95": 57.67,
+          "avg_auroc": 90.86
+        },
+        "odin": {
+          "avg_fpr95": 36.16,
+          "avg_auroc": 92.3
+        },
+        "energy": {
+          "avg_fpr95": 38.02,
+          "avg_auroc": 93.05
+        },
+        "godin": {
+          "avg_fpr95": 32.8,
+          "avg_auroc": 93.52
+        },
+        "mahalanobis": {
+          "avg_fpr95": 37.94,
+          "avg_auroc": 86.5
+        },
+        "knn": {
+          "avg_fpr95": 30.77,
+          "avg_auroc": 94.15
+        },
+        "kpca_rff": {
+          "avg_fpr95": 27.34,
+          "avg_auroc": 94.95
+        },
+        "kpca_nys": {
+          "avg_fpr95": 25.73,
+          "avg_auroc": 95.25
+        }
       },
       "_paper_imagenet_table4_storage": {
         "_source": "Paper Table 4 (ResNet-50, ImageNet-1K). Not on this gym's scale; kept for context.",
@@ -80,6 +104,53 @@
         "kpca_nys_storage": "about 83 MiB (ratio about 0.004)"
       },
       "_notes": "The paper reports no storage ratio for CIFAR-10. In this gym the KNN baseline keeps the whole 50,000 x 512 training bank, so its storage ratio is 1.0 and it fails the 0.5 storage cap; it is listed with the paper's numbers but is not scored on disk."
+    },
+    "cifar10_resnet18_near_ood": {
+      "description": "Near-OOD detection, a setting the paper does not evaluate and where a single global feature subspace is expected to fall short: the same frozen CIFAR-10 ResNet-18 and the same held-out 5,000 CIFAR-10 test images, against all 10,000 CIFAR-100 test images (semantically close object classes, same image statistics). Scored from the same detector run as the main experiment; the storage constraint is scored there only. The visible counterpart uses 5,000 CIFAR-100 training images.",
+      "weight": 0.3,
+      "primary_metric": "avg_fpr95",
+      "metrics": {
+        "avg_fpr95": {
+          "coefficient": -1.0,
+          "higher_is_better": false,
+          "description": "False positive rate (%) on CIFAR-100 test images at the threshold that accepts 95% of held-out CIFAR-10 test images."
+        },
+        "avg_auroc": {
+          "coefficient": 0.6,
+          "higher_is_better": true,
+          "description": "AUROC (%) for separating held-out CIFAR-10 test images from CIFAR-100 test images (ties count one half)."
+        },
+        "avg_fpr90": {
+          "coefficient": -0.2,
+          "higher_is_better": false,
+          "description": "False positive rate (%) on CIFAR-100 test images at 90% in-distribution acceptance."
+        },
+        "avg_aupr_in": {
+          "coefficient": 0.2,
+          "higher_is_better": true,
+          "description": "Average precision (%) with CIFAR-10 as the positive class against CIFAR-100."
+        },
+        "detection_error": {
+          "coefficient": -0.2,
+          "higher_is_better": false,
+          "description": "Best balanced error (%) over all thresholds, min (FNR+FPR)/2, CIFAR-10 vs CIFAR-100."
+        }
+      },
+      "results": {
+        "kpca_rff": {
+          "type": "proposed"
+        },
+        "energy": {
+          "type": "baseline"
+        },
+        "msp": {
+          "type": "baseline"
+        },
+        "pca": {
+          "type": "baseline"
+        }
+      },
+      "_notes": "The paper reports no near-OOD numbers; this experiment was added for headroom (see HARDENING.md). Gym values for every method are in scoring/scores_test.json."
     }
   }
 }

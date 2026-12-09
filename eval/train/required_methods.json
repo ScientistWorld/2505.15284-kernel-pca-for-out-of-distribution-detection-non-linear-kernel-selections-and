@@ -1,1 +1,1 @@
-{"cifar10_resnet18_ood_detection": ["kpca_rff"]}
+{"cifar10_resnet18_ood_detection": ["kpca_rff"], "cifar10_resnet18_near_ood": ["kpca_rff"]}

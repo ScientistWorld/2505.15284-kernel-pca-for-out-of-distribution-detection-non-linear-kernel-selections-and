@@ -5,4 +5,4 @@ action: submit
 gpus: 0
 test: false
 milestone: core_claim
-notes: "Hardening job 2 (CPU): sandbox workdir off the small container /tmp; rerun reference + baselines from final code; rerun all checks (RT_FORCE) incl. ASH/SCALE closed-form rules, KPCA+energy fusions, RFF seed ensemble, exact-KPCA seeds; KNN-uncapped + paired-bootstrap diagnostics."
+notes: "Hardening job 3 (CPU): add near-OOD experiment (CIFAR-100 test hidden / CIFAR-100 train visible) scored from the same detector run; rebuild splits; rerun reference + baselines; rerun all checks incl. class-conditional KPCA, KPCA+KNN fusion, gamma ensemble, light energy fusion; per-experiment KNN-uncapped + paired-bootstrap diagnostics."

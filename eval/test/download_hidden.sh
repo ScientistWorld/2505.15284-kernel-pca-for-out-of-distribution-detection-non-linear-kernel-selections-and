@@ -11,6 +11,11 @@ if [ ! -f "$C/cifar-10-batches-py/test_batch" ]; then
   tar -xzf "$C/cifar-10-python.tar.gz" -C "$C" cifar-10-batches-py/test_batch cifar-10-batches-py/batches.meta
   rm -f "$C/cifar-10-python.tar.gz"
 fi
+if [ ! -f "$C/cifar-100-python/test" ]; then  # hidden near-OOD source
+  wget -q -O "$C/cifar-100-python.tar.gz" https://www.cs.toronto.edu/~kriz/cifar-100-python.tar.gz
+  tar -xzf "$C/cifar-100-python.tar.gz" -C "$C" cifar-100-python/test cifar-100-python/meta
+  rm -f "$C/cifar-100-python.tar.gz"
+fi
 mkdir -p "$C/svhn"
 [ -f "$C/svhn/test_32x32.mat" ] || wget -q -O "$C/svhn/test_32x32.mat" http://ufldl.stanford.edu/housenumbers/test_32x32.mat
 if [ ! -d "$C/LSUN" ]; then

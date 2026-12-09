@@ -246,3 +246,4 @@ outputs.__orig/
 !redteam/hardening/runs/
 eval/test/_sandbox/
 eval/train/_sandbox/
+redteam/hardening/_knn_diag/
