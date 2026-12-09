@@ -2,45 +2,8 @@
   "_slice": "test",
   "cifar10_resnet18_ood_detection": {
     "kpca_rff": {
-      "per_source": {
-        "isun": {
-          "aupr_in": 98.9696464352815,
-          "auroc": 98.27510666666667,
-          "detection_error": 6.770000000000001,
-          "fpr90": 4.2,
-          "fpr95": 10.233333333333333
-        },
-        "lsun_crop": {
-          "aupr_in": 99.63257335629663,
-          "auroc": 99.39789999999999,
-          "detection_error": 3.626666666666667,
-          "fpr90": 1.3666666666666667,
-          "fpr95": 3.1
-        },
-        "places365": {
-          "aupr_in": 93.92361119537769,
-          "auroc": 90.57017333333334,
-          "detection_error": 17.24,
-          "fpr90": 30.099999999999998,
-          "fpr95": 44.56666666666666
-        },
-        "svhn": {
-          "aupr_in": 99.47830922971825,
-          "auroc": 99.10726,
-          "detection_error": 4.376666666666667,
-          "fpr90": 1.5333333333333332,
-          "fpr95": 4.0
-        },
-        "textures": {
-          "aupr_in": 97.82404272446283,
-          "auroc": 96.63392666666667,
-          "detection_error": 9.84,
-          "fpr90": 10.0,
-          "fpr95": 17.933333333333334
-        }
-      },
-      "status": "ok",
-      "storage_bytes": 5332619
+      "reason": "evaluator error: OSError(28, 'No space left on device')",
+      "status": "failed"
     }
   }
 }

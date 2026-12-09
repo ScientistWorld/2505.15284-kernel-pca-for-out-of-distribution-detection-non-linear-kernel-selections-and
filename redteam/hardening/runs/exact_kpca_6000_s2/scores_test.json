@@ -1,6 +1,17 @@
 {
   "_slice": "test",
   "experiments": {
+    "cifar10_resnet18_near_ood": {
+      "results": {
+        "kpca_rff": {
+          "avg_aupr_in": 83.11226614369444,
+          "avg_auroc": 88.827358,
+          "avg_fpr90": 37.07,
+          "avg_fpr95": 55.64,
+          "detection_error": 18.6
+        }
+      }
+    },
     "cifar10_resnet18_ood_detection": {
       "results": {
         "kpca_rff": {

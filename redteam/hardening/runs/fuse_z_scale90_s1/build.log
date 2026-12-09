@@ -1,11 +1,11 @@
 Traceback (most recent call last):
-  File "/home/user/redteam/hardening/build.py", line 684, in <module>
+  File "/home/user/redteam/hardening/build.py", line 800, in <module>
     build(sys.argv[1], Path(sys.argv[2]))
-  File "/home/user/redteam/hardening/build.py", line 509, in build
+  File "/home/user/redteam/hardening/build.py", line 615, in build
     fuse(out, **FUSE_ENTRIES[entry])
-  File "/home/user/redteam/hardening/build.py", line 453, in fuse
+  File "/home/user/redteam/hardening/build.py", line 558, in fuse
     d = fmod.load(str(det))
-  File "/home/user/redteam/hardening/_work/fuse_z_scale90_s1/outputs/kpca_rff/detector/detector.py", line 54, in load
+  File "/home/user/redteam/hardening/_work/fuse_z_scale90_s1/outputs/kpca_rff/detector/detector.py", line 55, in load
     return D(state_dir)
   File "/home/user/redteam/hardening/_work/fuse_z_scale90_s1/outputs/kpca_rff/detector/detector.py", line 25, in __init__
     s = np.load(os.path.join(d, 'fuse.npz'))

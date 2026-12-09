@@ -3,6 +3,13 @@
   "cifar10_resnet18_ood_detection": {
     "kpca_rff": {
       "per_source": {
+        "cifar100_train": {
+          "aupr_in": 83.02113517923628,
+          "auroc": 82.774192,
+          "detection_error": 19.340000000000003,
+          "fpr90": 100.0,
+          "fpr95": 100.0
+        },
         "imagenet_crop": {
           "aupr_in": 89.10797963234815,
           "auroc": 85.1986,

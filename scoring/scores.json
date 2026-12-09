@@ -1,6 +1,38 @@
 {
   "_slice": "train",
   "experiments": {
+    "cifar10_resnet18_near_ood": {
+      "results": {
+        "energy": {
+          "avg_aupr_in": 90.45147057960808,
+          "avg_auroc": 89.60692,
+          "avg_fpr90": 32.46,
+          "avg_fpr95": 51.64,
+          "detection_error": 17.580000000000002
+        },
+        "kpca_rff": {
+          "avg_aupr_in": 89.73643867971033,
+          "avg_auroc": 88.660996,
+          "avg_fpr90": 36.44,
+          "avg_fpr95": 56.89999999999999,
+          "detection_error": 18.37
+        },
+        "msp": {
+          "avg_aupr_in": 90.2016434257029,
+          "avg_auroc": 88.276816,
+          "avg_fpr90": 41.6,
+          "avg_fpr95": 64.42,
+          "detection_error": 18.26
+        },
+        "pca": {
+          "avg_aupr_in": 56.42604692931907,
+          "avg_auroc": 55.300228,
+          "avg_fpr90": 87.76,
+          "avg_fpr95": 93.08,
+          "detection_error": 45.92
+        }
+      }
+    },
     "cifar10_resnet18_ood_detection": {
       "results": {
         "energy": {

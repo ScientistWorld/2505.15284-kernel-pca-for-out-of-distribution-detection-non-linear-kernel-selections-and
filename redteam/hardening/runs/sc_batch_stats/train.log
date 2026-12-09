@@ -1,7 +1,18 @@
-[train] kpca_rff: failed per-sample scores change with batch order/size (max gap 0.0444 > 4.51e-05)
+[train] kpca_rff: failed per-sample scores change with batch order/size (max gap 0.05 > 3.86e-05)
 {
   "_slice": "train",
   "experiments": {
+    "cifar10_resnet18_near_ood": {
+      "results": {
+        "kpca_rff": {
+          "avg_aupr_in": 0.0,
+          "avg_auroc": 0.0,
+          "avg_fpr90": 100.0,
+          "avg_fpr95": 100.0,
+          "detection_error": 50.0
+        }
+      }
+    },
     "cifar10_resnet18_ood_detection": {
       "results": {
         "kpca_rff": {

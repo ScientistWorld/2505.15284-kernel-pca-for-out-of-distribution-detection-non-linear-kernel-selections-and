@@ -1,6 +1,17 @@
 {
   "_slice": "test",
   "experiments": {
+    "cifar10_resnet18_near_ood": {
+      "results": {
+        "kpca_rff": {
+          "avg_aupr_in": 78.6018247721641,
+          "avg_auroc": 86.579,
+          "avg_fpr90": 41.32,
+          "avg_fpr95": 57.02,
+          "detection_error": 21.334999999999997
+        }
+      }
+    },
     "cifar10_resnet18_ood_detection": {
       "results": {
         "kpca_rff": {
@@ -9,7 +20,7 @@
           "avg_fpr90": 19.886666666666667,
           "avg_fpr95": 31.279999999999994,
           "detection_error": 13.236666666666668,
-          "storage_ratio_vs_knn": 0.052296416015625
+          "storage_ratio_vs_knn": 0.05229955078125
         }
       }
     }

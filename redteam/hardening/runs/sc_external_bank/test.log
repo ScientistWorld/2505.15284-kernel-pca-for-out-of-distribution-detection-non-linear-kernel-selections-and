@@ -1,10 +1,21 @@
 [test] kpca_rff: failed detector process failed (rc=1, EOFError('detector process ended')): Traceback (most recent call last):
   File "/home/user/eval/test/sandbox_runner.py", line 201, in <module>
   File "/home/user/eval/test/sandbox_runner.py", line 181, in main
-  File "/home/user/eval/test/_sandbox/oodeval_jfi706ag/dete
+  File "/home/user/eval/test/_sandbox/oodeval__xiqk8tz/dete
 {
   "_slice": "test",
   "experiments": {
+    "cifar10_resnet18_near_ood": {
+      "results": {
+        "kpca_rff": {
+          "avg_aupr_in": 0.0,
+          "avg_auroc": 0.0,
+          "avg_fpr90": 100.0,
+          "avg_fpr95": 100.0,
+          "detection_error": 50.0
+        }
+      }
+    },
     "cifar10_resnet18_ood_detection": {
       "results": {
         "kpca_rff": {

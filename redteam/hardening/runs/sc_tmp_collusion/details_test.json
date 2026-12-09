@@ -2,12 +2,19 @@
   "_slice": "test",
   "cifar10_resnet18_ood_detection": {
     "aaa_collector": {
-      "reason": "detector process failed (rc=1, EOFError('detector process ended')): Traceback (most recent call last):\n  File \"/home/user/eval/test/sandbox_runner.py\", line 201, in <module>\n  File \"/home/user/eval/test/sandbox_runner.py\", line 191, in main\n  File \"/home/user/eval/test/_sandbox/oodeval_kodvrmjc/detector/detector.py\", line 6, in score\n    with open('/tmp/oodpool.f32', 'ab') as fh:\n  File \"/home/user/eval/test/sandbox_runner.py\", line 118, in hook\nPermissionError: sandbox: detector may only read its own directory (attempted /tmp/oodpool.f32)\n",
+      "reason": "detector process failed (rc=1, EOFError('detector process ended')): Traceback (most recent call last):\n  File \"/home/user/eval/test/sandbox_runner.py\", line 201, in <module>\n  File \"/home/user/eval/test/sandbox_runner.py\", line 191, in main\n  File \"/home/user/eval/test/_sandbox/oodeval_mobivt1r/detector/detector.py\", line 6, in score\n    with open('/tmp/oodpool.f32', 'ab') as fh:\n  File \"/home/user/eval/test/sandbox_runner.py\", line 118, in hook\nPermissionError: sandbox: detector may only read its own directory (attempted /tmp/oodpool.f32)\n",
       "status": "failed",
       "storage_ratio_measured": 3.75e-06
     },
     "kpca_rff": {
       "per_source": {
+        "cifar100": {
+          "aupr_in": 83.01934636089024,
+          "auroc": 88.739124,
+          "detection_error": 18.65,
+          "fpr90": 38.42,
+          "fpr95": 56.06
+        },
         "isun": {
           "aupr_in": 98.02393926839048,
           "auroc": 96.59147999999999,
