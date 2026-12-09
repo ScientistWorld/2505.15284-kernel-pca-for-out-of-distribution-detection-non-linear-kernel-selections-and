@@ -1,8 +1,8 @@
 # Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends.
-action: submit
+action: done
 gpus: 0
 test: false
 milestone: core_claim
-notes: "Hardening job 3 (CPU): add near-OOD experiment (CIFAR-100 test hidden / CIFAR-100 train visible) scored from the same detector run; rebuild splits; rerun reference + baselines; rerun all checks incl. class-conditional KPCA, KPCA+KNN fusion, gamma ensemble, light energy fusion; per-experiment KNN-uncapped + paired-bootstrap diagnostics."
+notes: "Final hardening done (HARDENING.md). Released KNN-OOD CIFAR-10 ResNet-18 backbone; reference kpca_rff (paper's RFF setting) hidden far-OOD FPR95/AUROC 25.02/95.36 (paper 27.34/94.95), beats KNN 28.73, Energy 36.53, MSP 58.07; seed std 0.87. Evaluator-owned hidden test with sandboxed lock-step detector runs, tie-aware metrics, measured storage, worst values on failure. Near-OOD (CIFAR-100, weight 0.3) added for headroom: in-direction variants beat the reference by 3-7 FPR95 (P>=0.99). Red-team shortcuts fixed; left (rule-forbidden, documented): memorising public CIFAR-10 test, OE on public/visible OOD data, native-code sandbox escapes. scripts/run.sh reproduces the reference end to end; validate.py --post-design passes."
